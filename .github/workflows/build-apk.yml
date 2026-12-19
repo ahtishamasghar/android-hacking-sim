@@ -33,10 +33,11 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+          cache-disabled: true
 
       - name: Build Debug APK
         working-directory: android-wrapper
-        run: gradle assembleDebug --stacktrace
+        run: gradle assembleDebug --refresh-dependencies --stacktrace
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
