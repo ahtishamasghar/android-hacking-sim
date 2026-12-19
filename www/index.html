@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Android</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="device-shell">
+    <!-- Top Status Bar -->
+    <header id="status-bar" class="dark-bar">
+      <span id="status-clock">12:12</span>
+      <div class="status-icons">
+        <span class="sig-group" aria-label="4G Signal">
+          <span class="net-tag">4G</span>
+          <svg class="status-svg" viewBox="0 0 18 14" fill="currentColor">
+            <rect x="1" y="9" width="2.6" height="4" rx="0.6" />
+            <rect x="5.2" y="6.5" width="2.6" height="6.5" rx="0.6" />
+            <rect x="9.4" y="4" width="2.6" height="9" rx="0.6" />
+            <rect x="13.6" y="1" width="2.6" height="12" rx="0.6" />
+          </svg>
+        </span>
+
+        <svg class="status-svg" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-label="Wi-Fi">
+          <path d="M1.8 4.8C5.8 1.2 12.2 1.2 16.2 4.8" />
+          <path d="M4.6 7.8C7.1 5.6 10.9 5.6 13.4 7.8" />
+          <path d="M7.3 10.6C8.3 9.7 9.7 9.7 10.7 10.6" />
+          <circle cx="9" cy="12.6" r="1.1" fill="currentColor" stroke="none" />
+        </svg>
+
+        <span class="bat-group" aria-label="Battery">
+          <span class="bat-pct">92%</span>
+          <svg class="status-svg bat-svg" viewBox="0 0 24 14" fill="none">
+            <rect x="1" y="2" width="19" height="10" rx="2" stroke="currentColor" stroke-width="1.5" />
+            <rect x="3" y="4" width="13.5" height="6" rx="1" fill="currentColor" />
+            <rect x="21" y="4.8" width="2" height="4.4" rx="0.8" fill="currentColor" />
+          </svg>
+        </span>
+      </div>
+    </header>
+
+    <!-- LOCK SCREEN (Single active method only) -->
+    <section id="lock-screen" class="screen active">
+      <div class="lock-header">
+        <div id="lock-clock">12:12</div>
+        <div id="lock-date">Sunday, Dec 20</div>
+      </div>
+
+      <div id="lock-status-msg">Enter PIN</div>
+
+      <!-- 4-Digit PIN View -->
+      <div id="pin-container" class="auth-mode active">
+        <div id="pin-dots">
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+        </div>
+        <div id="keypad">
+          <button class="key" data-digit="1">1</button>
+          <button class="key" data-digit="2">2</button>
+          <button class="key" data-digit="3">3</button>
+          <button class="key" data-digit="4">4</button>
+          <button class="key" data-digit="5">5</button>
+          <button class="key" data-digit="6">6</button>
+          <button class="key" data-digit="7">7</button>
+          <button class="key" data-digit="8">8</button>
+          <button class="key" data-digit="9">9</button>
+          <div class="key-spacer" aria-hidden="true"></div>
+          <button class="key" data-digit="0">0</button>
+          <button class="key utility" id="backspace-btn" aria-label="Delete digit">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 5H9l-7 7 7 7h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Z" />
+              <line x1="18" y1="9" x2="12" y2="15" />
+              <line x1="12" y1="9" x2="18" y2="15" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3x3 Pattern View (Drag across nodes to draw line) -->
+      <div id="pattern-container" class="auth-mode">
+        <svg id="pattern-svg" viewBox="0 0 300 300" touch-action="none">
+          <polyline id="pattern-line" points="" />
+          <g id="pattern-nodes"></g>
+        </svg>
+        <div class="pattern-actions">
+          <button id="pattern-clear-btn" class="pill-btn">Clear</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOME LAUNCHER SCREEN -->
+    <section id="home-screen" class="screen">
+      <!-- Live Clock & Date Widget -->
+      <div class="home-clock-widget">
+        <div id="home-clock">12:12</div>
+        <div id="home-date">Sunday, Dec 20</div>
+      </div>
+
+      <!-- Google Search Bar Widget -->
+      <div class="google-search-widget" id="google-search-bar" role="button" tabindex="0" aria-label="Search">
+        <svg class="g-logo" viewBox="0 0 24 24" width="20" height="20">
+          <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8Z"/>
+          <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24Z"/>
+          <path fill="#FBBC05" d="M5.2 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3V6.6H1.2C.4 8.2 0 10.1 0 12s.4 3.8 1.2 5.4l4-3.1Z"/>
+          <path fill="#EA4335" d="M12 4.7c1.8 0 3.3.6 4.6 1.8l3.4-3.4C18 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.6l4 3.1c.9-2.9 3.6-5 6.8-5Z"/>
+        </svg>
+        <span class="search-placeholder">Search</span>
+        <div class="search-actions">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#5f6368" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="22"/>
+          </svg>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#5f6368" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2Z"/>
+            <circle cx="12" cy="13" r="3.5"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Main App Grid -->
+      <div class="app-grid">
+        <div class="app-tile" data-app="Play Store">
+          <div class="icon-circle store-bg">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+              <path d="M4 3.3v17.4c0 .7.8 1.2 1.4.8l14.6-8.7c.6-.4.6-1.2 0-1.6L5.4 2.5C4.8 2.1 4 2.6 4 3.3Z"/>
+            </svg>
+          </div>
+          <span>Play Store</span>
+        </div>
+
+        <div class="app-tile" data-app="YouTube">
+          <div class="icon-circle yt-bg">
+            <svg viewBox="0 0 24 24" width="25" height="25" fill="currentColor">
+              <path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.5 2.5 0 0 0 2.4 7.2 26 26 0 0 0 2 12a26 26 0 0 0 .4 4.8 2.5 2.5 0 0 0 1.8 1.8c1.6.4 7.8.4 7.8.4s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8A26 26 0 0 0 22 12a26 26 0 0 0-.4-4.8ZM10 15V9l5.2 3-5.2 3Z"/>
+            </svg>
+          </div>
+          <span>YouTube</span>
+        </div>
+
+        <div class="app-tile" data-app="Maps">
+          <div class="icon-circle maps-bg">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0Z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+          </div>
+          <span>Maps</span>
+        </div>
+
+        <div class="app-tile" data-app="Photos">
+          <div class="icon-circle photo-bg">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="3"/>
+              <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor" stroke="none"/>
+              <path d="m21 15-5-5L5 21"/>
+            </svg>
+          </div>
+          <span>Photos</span>
+        </div>
+
+        <div class="app-tile" data-app="Calculator">
+          <div class="icon-circle calc-bg">
+            <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="2" width="16" height="20" rx="2"/>
+              <line x1="8" y1="6" x2="16" y2="6"/>
+              <line x1="8" y1="11" x2="8.01" y2="11"/>
+              <line x1="12" y1="11" x2="12.01" y2="11"/>
+              <line x1="16" y1="11" x2="16.01" y2="11"/>
+              <line x1="8" y1="15" x2="8.01" y2="15"/>
+              <line x1="12" y1="15" x2="12.01" y2="15"/>
+              <line x1="16" y1="15" x2="16.01" y2="15"/>
+            </svg>
+          </div>
+          <span>Calculator</span>
+        </div>
+
+        <div class="app-tile" data-app="Files">
+          <div class="icon-circle files-bg">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2Z"/>
+            </svg>
+          </div>
+          <span>Files</span>
+        </div>
+
+        <div class="app-tile" id="open-settings-tile">
+          <div class="icon-circle settings-bg">
+            <svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+            </svg>
+          </div>
+          <span>Settings</span>
+        </div>
+
+        <div class="app-tile" id="home-lock-tile">
+          <div class="icon-circle lock-bg">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2.5"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+          </div>
+          <span>Lock</span>
+        </div>
+      </div>
+
+      <!-- Bottom Dock -->
+      <div class="home-dock">
+        <div class="app-tile" data-app="Phone">
+          <div class="icon-circle phone-bg">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+              <path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.24.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2Z"/>
+            </svg>
+          </div>
+        </div>
+        <div class="app-tile" data-app="Messages">
+          <div class="icon-circle msg-bg">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+              <path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2Zm-2 10H6v-2h12v2Zm0-3H6V7h12v2Z"/>
+            </svg>
+          </div>
+        </div>
+        <div class="app-tile" data-app="Camera">
+          <div class="icon-circle cam-bg">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2Z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+          </div>
+        </div>
+        <div class="app-tile" data-app="Browser">
+          <div class="icon-circle web-bg">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M2 12h20"/>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div id="toast-banner" class="toast"></div>
+    </section>
+
+    <!-- SETTINGS SCREEN -->
+    <section id="settings-screen" class="screen sub-screen light-surface">
+      <div class="top-app-bar light-bar">
+        <button id="settings-back-btn" class="back-arrow-btn" aria-label="Back to Home">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12" />
+            <polyline points="12 19 5 12 12 5" />
+          </svg>
+        </button>
+        <h2>Settings</h2>
+      </div>
+      <div class="settings-scroll">
+        <div class="settings-card">
+          <div class="settings-item disabled-row" data-row="Network & internet">
+            <span class="row-icon blue-tint">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12.55a11 11 0 0 1 14.08 0" />
+                <path d="M1.42 9a16 16 0 0 1 21.16 0" />
+                <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+                <circle cx="12" cy="20" r="1" fill="#1d4ed8" />
+              </svg>
+            </span>
+            <div class="row-text">
+              <strong>Network &amp; internet</strong>
+              <span>Mobile, Wi-Fi, hotspot</span>
+            </div>
+          </div>
+          <div class="settings-item disabled-row" data-row="Connected devices">
+            <span class="row-icon teal-tint">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m7 7 10 10-5 5V2l5 5L7 17" />
+              </svg>
+            </span>
+            <div class="row-text">
+              <strong>Connected devices</strong>
+              <span>Bluetooth, pairing</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <div class="settings-item disabled-row" data-row="Apps">
+            <span class="row-icon indigo-tint">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#4338ca" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                <rect x="14" y="14" width="7" height="7" rx="1.5" />
+              </svg>
+            </span>
+            <div class="row-text">
+              <strong>Apps</strong>
+              <span>Assistant, recent apps, default apps</span>
+            </div>
+          </div>
+          <div class="settings-item disabled-row" data-row="Display">
+            <span class="row-icon amber-tint">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+            </span>
+            <div class="row-text">
+              <strong>Display</strong>
+              <span>Light theme, brightness, font size</span>
+            </div>
+          </div>
+          <div class="settings-item" id="open-change-password-row">
+            <span class="row-icon green-tint">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+            </span>
+            <div class="row-text">
+              <strong>Change Password</strong>
+              <span id="current-lock-subtitle">Current: 4-digit PIN</span>
+            </div>
+            <span class="row-chevron">›</span>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <div class="settings-item disabled-row" data-row="Sound & vibration">
+            <span class="row-icon rose-tint">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#be123c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              </svg>
+            </span>
+            <div class="row-text">
+              <strong>Sound &amp; vibration</strong>
+              <span>Volume, haptics, Do Not Disturb</span>
+            </div>
+          </div>
+          <div class="settings-item disabled-row" data-row="Battery">
+            <span class="row-icon slate-tint">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="7" width="16" height="10" rx="2" />
+                <line x1="22" y1="11" x2="22" y2="13" />
+                <line x1="6" y1="11" x2="10" y2="11" />
+              </svg>
+            </span>
+            <div class="row-text">
+              <strong>Battery</strong>
+              <span>92% — About 14 hr left</span>
+            </div>
+          </div>
+          <div class="settings-item" id="open-about-phone-row">
+            <span class="row-icon purple-tint">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#7e22ce" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="16" x2="12" y2="12" />
+                <line x1="12" y1="8" x2="12.01" y2="8" />
+              </svg>
+            </span>
+            <div class="row-text">
+              <strong>About phone</strong>
+              <span>Device name, Android version, IP address</span>
+            </div>
+            <span class="row-chevron">›</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHANGE PASSWORD SCREEN -->
+    <section id="change-password-screen" class="screen sub-screen light-surface">
+      <div class="top-app-bar light-bar">
+        <button id="changepw-back-btn" class="back-arrow-btn" aria-label="Back to Settings">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12" />
+            <polyline points="12 19 5 12 12 5" />
+          </svg>
+        </button>
+        <h2>Change Password</h2>
+      </div>
+      <div class="settings-scroll">
+        <div class="section-caption">Screen lock type</div>
+        <div class="settings-card">
+          <div class="radio-option active" id="type-pin-btn" role="button" tabindex="0">
+            <div class="row-text">
+              <strong>4-Digit PIN</strong>
+              <span>Numeric 4-digit unlock code</span>
+            </div>
+            <span class="radio-dot"></span>
+          </div>
+          <div class="radio-option" id="type-pattern-btn" role="button" tabindex="0">
+            <div class="row-text">
+              <strong>3×3 Pattern</strong>
+              <span>Drag across at least 4 nodes</span>
+            </div>
+            <span class="radio-dot"></span>
+          </div>
+        </div>
+
+        <div class="settings-card form-card">
+          <div id="new-pin-box">
+            <label for="new-pin-input" class="field-label">New PIN</label>
+            <input id="new-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="Enter 4 digits" />
+            <label for="confirm-pin-input" class="field-label" style="margin-top:12px;">Confirm PIN</label>
+            <input id="confirm-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="Re-enter 4 digits" />
+          </div>
+
+          <div id="new-pattern-box" style="display:none;">
+            <label class="field-label">Drag across nodes to set pattern</label>
+            <div class="mini-grid-wrap">
+              <svg id="picker-pattern-svg" viewBox="0 0 240 240" touch-action="none">
+                <polyline id="picker-pattern-line" points="" />
+                <g id="picker-pattern-nodes"></g>
+              </svg>
+              <button type="button" id="clear-picker-btn" class="text-btn">Clear pattern</button>
+            </div>
+            <div id="pattern-preview-label" class="pattern-preview">Selected: —</div>
+          </div>
+
+          <button id="save-credential-btn" class="primary-btn">Save changes</button>
+          <div id="save-feedback" class="feedback-msg"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABOUT PHONE SCREEN -->
+    <section id="about-phone-screen" class="screen sub-screen light-surface">
+      <div class="top-app-bar light-bar">
+        <button id="about-back-btn" class="back-arrow-btn" aria-label="Back to Settings">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12" />
+            <polyline points="12 19 5 12 12 5" />
+          </svg>
+        </button>
+        <h2>About phone</h2>
+      </div>
+      <div class="settings-scroll">
+        <div class="settings-card" id="about-details"></div>
+      </div>
+    </section>
+
+    <!-- ENHANCED IN-APP 3-BUTTON NAVIGATION BAR -->
+    <nav id="nav-bar" class="hidden" aria-label="Navigation">
+      <button id="nav-back" class="nav-btn" aria-label="Back">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+          <path d="M15.8 5.2 7.2 11.2a1 1 0 0 0 0 1.6l8.6 6a1 1 0 0 0 1.6-.8V6a1 1 0 0 0-1.6-.8Z" fill="currentColor" />
+        </svg>
+      </button>
+      <button id="nav-home" class="nav-btn" aria-label="Home">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="12" cy="12" r="6.8" />
+        </svg>
+      </button>
+      <button id="nav-recents" class="nav-btn" aria-label="Recents">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
+          <rect x="5.5" y="5.5" width="13" height="13" rx="3" />
+        </svg>
+      </button>
+    </nav>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
