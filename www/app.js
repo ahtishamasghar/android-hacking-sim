@@ -229,6 +229,7 @@ function buildLockPatternSvg() {
   }
 
   svg.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
     if (state.attackRunning || state.mode !== "pattern") return;
     svg.setPointerCapture(e.pointerId);
     dragging = true;
@@ -240,6 +241,7 @@ function buildLockPatternSvg() {
   });
 
   svg.addEventListener("pointermove", (e) => {
+    e.preventDefault();
     if (!dragging || state.attackRunning) return;
     const pt = clientToSvg(e.clientX, e.clientY);
     const hit = hitTestNode(pt);
@@ -480,6 +482,7 @@ function initChangePassword() {
   }
 
   pickerSvg.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
     pickerSvg.setPointerCapture(e.pointerId);
     pickerDragging = true;
     picked = [];
@@ -490,6 +493,7 @@ function initChangePassword() {
   });
 
   pickerSvg.addEventListener("pointermove", (e) => {
+    e.preventDefault();
     if (!pickerDragging) return;
     const pt = toPickerSvg(e.clientX, e.clientY);
     const hit = hitPicker(pt);
@@ -680,3 +684,6 @@ updateLockSubtitle();
 updateClocks();
 setInterval(updateClocks, 15000);
 applyActiveAuthMode();
+document.querySelectorAll(".nav-btn, .back-arrow-btn").forEach((btn) => {
+  btn.addEventListener("click", () => btn.blur());
+});

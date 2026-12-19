@@ -442,9 +442,7 @@ body {
   transition: background 0.15s ease, transform 0.1s ease;
 }
 
-.back-arrow-btn:hover {
-  background: rgba(15, 23, 42, 0.06);
-}
+
 
 .back-arrow-btn:active {
   background: rgba(15, 23, 42, 0.14);
@@ -770,20 +768,42 @@ input[type="password"]:focus {
   transition: background 0.14s ease, transform 0.1s ease;
 }
 
-#nav-bar.dark-nav .nav-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-}
+
 
 #nav-bar.dark-nav .nav-btn:active {
   background: rgba(255, 255, 255, 0.2);
   transform: scale(0.92);
 }
 
-#nav-bar.light-nav .nav-btn:hover {
-  background: rgba(15, 23, 42, 0.06);
-}
+
 
 #nav-bar.light-nav .nav-btn:active {
   background: rgba(15, 23, 42, 0.14);
   transform: scale(0.92);
+}
+/* Pattern drag fix for Android WebView */
+#pattern-svg,
+#picker-pattern-svg {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Prevent sticky hover shadows on touchscreens */
+@media (hover: hover) {
+  #nav-bar.dark-nav .nav-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
+  #nav-bar.light-nav .nav-btn:hover {
+    background: rgba(15, 23, 42, 0.06);
+  }
+  .back-arrow-btn:hover {
+    background: rgba(15, 23, 42, 0.06);
+  }
+}
+
+.nav-btn,
+.back-arrow-btn {
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
 }
