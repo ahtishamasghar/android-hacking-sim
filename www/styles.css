@@ -807,3 +807,44 @@ input[type="password"]:focus {
   outline: none;
   -webkit-tap-highlight-color: transparent;
 }
+
+/* Android-style touch ripple animation for nav & back buttons */
+.nav-btn,
+.back-arrow-btn {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.12s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.nav-btn.pressing,
+.back-arrow-btn.pressing {
+  transform: scale(0.9);
+}
+
+.touch-ripple {
+  position: absolute;
+  border-radius: 50%;
+  transform: scale(0);
+  pointer-events: none;
+  animation: navRipple 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+#nav-bar.dark-nav .touch-ripple {
+  background: rgba(255, 255, 255, 0.32);
+}
+
+#nav-bar.light-nav .touch-ripple,
+.back-arrow-btn .touch-ripple {
+  background: rgba(15, 23, 42, 0.18);
+}
+
+@keyframes navRipple {
+  0% {
+    transform: scale(0.25);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}

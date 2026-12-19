@@ -687,3 +687,28 @@ applyActiveAuthMode();
 document.querySelectorAll(".nav-btn, .back-arrow-btn").forEach((btn) => {
   btn.addEventListener("click", () => btn.blur());
 });
+
+// Instant touch ripple + subtle bounce for nav & back buttons
+document.querySelectorAll(".nav-btn, .back-arrow-btn").forEach((btn) => {
+  btn.addEventListener("pointerdown", () => {
+    btn.classList.add("pressing");
+    const rect = btn.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height) * 0.6;
+    const ripple = document.createElement("span");
+    ripple.className = "touch-ripple";
+    ripple.style.width = `${size}px`;
+    ripple.style.height = `${size}px`;
+    ripple.style.left = `${(rect.width - size) / 2}px`;
+    ripple.style.top = `${(rect.height - size) / 2}px`;
+    btn.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 400);
+  });
+
+  const release = () => {
+    btn.classList.remove("pressing");
+    btn.blur();
+  };
+  btn.addEventListener("pointerup", release);
+  btn.addEventListener("pointercancel", release);
+  btn.addEventListener("pointerleave", release);
+});
