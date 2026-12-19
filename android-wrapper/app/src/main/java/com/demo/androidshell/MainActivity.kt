@@ -26,9 +26,18 @@ class MainActivity : Activity() {
     private val screenOffReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == Intent.ACTION_SCREEN_OFF) {
-                runOnUiThread {
-                    webView.evaluateJavascript("if (window.lockDevice) window.lockDevice();", null)
-                }
+                triggerImmediateLock()
+            }
+        }
+    }
+
+    private fun triggerImmediateLock() {
+        runOnUiThread {
+            if (::webView.isInitialized) {
+                webView.evaluateJavascript(
+                    "if (window.lockDevice) { window.lockDevice(); }",
+                    null
+                )
             }
         }
     }
@@ -68,7 +77,7 @@ class MainActivity : Activity() {
                             webView.evaluateJavascript("if (window.startAttack) window.startAttack({delayMs: $delayMs});", null)
                         }
                         "stop" -> webView.evaluateJavascript("if (window.stopAttack) window.stopAttack();", null)
-                        "lock" -> webView.evaluateJavascript("if (window.lockDevice) window.lockDevice();", null)
+                        "lock" -> triggerImmediateLock()
                     }
                     refreshStatusCache()
                 }
@@ -79,6 +88,17 @@ class MainActivity : Activity() {
             }
         )
         controlServer?.start()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        triggerImmediateLock()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        triggerImmediateLock()
+        hideSystemUI()
     }
 
     private fun refreshStatusCache() {

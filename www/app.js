@@ -316,6 +316,8 @@ function lockDevice() {
   state.locked = true;
   state.navHistory = [];
   applyActiveAuthMode();
+  const navBar = document.getElementById("nav-bar");
+  if (navBar) navBar.classList.add("hidden");
   showScreen("lock-screen", false);
 }
 
