@@ -32,6 +32,40 @@ body {
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
 }
 
+#device-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+  background: rgba(8, 12, 24, 0.08);
+  transition: backdrop-filter 0.2s ease, -webkit-backdrop-filter 0.2s ease, background 0.2s ease;
+}
+
+#device-shell.lock-stage-clock::before {
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  background: rgba(8, 12, 24, 0.16);
+}
+
+#device-shell.lock-stage-auth::before {
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  background: rgba(8, 12, 24, 0.36);
+}
+
+#device-shell.unlocked::before {
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+  background: transparent;
+}
+
+.hidden {
+  display: none !important;
+}
+
 /* Top Status Bar */
 #status-bar {
   position: relative;
@@ -57,6 +91,7 @@ body {
   color: #1f2937;
 }
 
+.status-left,
 .status-icons {
   display: flex;
   align-items: center;
@@ -91,6 +126,7 @@ body {
 .screen {
   position: absolute;
   inset: 32px 0 0 0;
+  z-index: 5;
   opacity: 0;
   pointer-events: none;
   transform: scale(0.985);
@@ -114,13 +150,23 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 36px 24px 34px;
-  backdrop-filter: blur(18px) saturate(140%);
-  background: rgba(8, 12, 24, 0.26);
   color: #ffffff;
+}
+
+#lock-clock-stage {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  touch-action: pan-y;
+  cursor: pointer;
 }
 
 .lock-header {
   text-align: center;
+  margin-top: 12px;
 }
 
 #lock-clock {
@@ -136,12 +182,28 @@ body {
   opacity: 0.88;
 }
 
+.swipe-up-hint {
+  font-size: 13px;
+  opacity: 0.82;
+  letter-spacing: 0.3px;
+}
+
+#lock-auth-stage {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+
 #lock-status-msg {
   font-size: 14px;
   font-weight: 500;
   min-height: 20px;
   color: #e2e8f0;
   text-align: center;
+  margin-top: 8px;
 }
 
 .auth-mode {
@@ -157,8 +219,8 @@ body {
 
 #pin-dots {
   display: flex;
-  gap: 18px;
-  margin-bottom: 28px;
+  gap: 16px;
+  margin-bottom: 26px;
 }
 
 .dot {
@@ -213,21 +275,21 @@ body {
   transform: scale(0.94);
 }
 
-.key.utility {
+.key.aux-key {
   background: transparent;
-  opacity: 0.9;
-}
-
-.key-spacer {
-  width: 74px;
-  height: 74px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
 }
 
 /* Pattern Grid with Line Drawing */
+#pattern-container {
+  margin: auto 0;
+}
+
 #pattern-svg {
   width: 280px;
   height: 280px;
-  margin-bottom: 14px;
 }
 
 #pattern-line {
@@ -260,26 +322,6 @@ body {
   fill: #38bdf8;
 }
 
-.pattern-actions {
-  display: flex;
-  gap: 10px;
-}
-
-.pill-btn {
-  padding: 9px 22px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.pill-btn:active {
-  background: rgba(255, 255, 255, 0.24);
-}
-
 /* Home Launcher */
 #home-screen {
   padding: 24px 20px 64px;
@@ -290,23 +332,57 @@ body {
 }
 
 .home-clock-widget {
-  margin-top: 6px;
-  text-align: center;
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
 }
 
-#home-clock {
-  font-size: 54px;
-  font-weight: 300;
-  line-height: 1;
-  letter-spacing: -1.5px;
+#analog-clock-svg {
+  width: 126px;
+  height: 126px;
+}
+
+.analog-dial {
+  fill: rgba(15, 23, 42, 0.36);
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 2.5;
+}
+
+.analog-tick {
+  stroke: rgba(255, 255, 255, 0.8);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.analog-hour {
+  stroke: #ffffff;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.analog-minute {
+  stroke: #ffffff;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+}
+
+.analog-second {
+  stroke: #38bdf8;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.analog-center {
+  fill: #38bdf8;
 }
 
 #home-date {
   margin-top: 6px;
   font-size: 14px;
   font-weight: 500;
-  opacity: 0.9;
+  opacity: 0.92;
 }
 
 .google-search-widget {
@@ -395,11 +471,11 @@ body {
 .calc-bg { background: linear-gradient(135deg, #6366f1, #4338ca); }
 .files-bg { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
 .settings-bg { background: linear-gradient(135deg, #64748b, #334155); }
+.about-bg { background: linear-gradient(135deg, #0ea5e9, #1d4ed8); }
 .lock-bg { background: linear-gradient(135deg, #ef4444, #b91c1c); }
 .phone-bg { background: linear-gradient(135deg, #22c55e, #15803d); }
 .msg-bg { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
 .cam-bg { background: linear-gradient(135deg, #475569, #1e293b); }
-.web-bg { background: linear-gradient(135deg, #0ea5e9, #0369a1); }
 
 .app-tile span {
   font-size: 11.5px;
@@ -441,8 +517,6 @@ body {
   cursor: pointer;
   transition: background 0.15s ease, transform 0.1s ease;
 }
-
-
 
 .back-arrow-btn:active {
   background: rgba(15, 23, 42, 0.14);
@@ -576,6 +650,22 @@ body {
   gap: 12px;
 }
 
+.row-actions-inline {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.secondary-chip-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #1e293b;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
 .field-label {
   display: block;
   font-size: 13px;
@@ -685,7 +775,7 @@ input[type="password"]:focus {
 .info-row {
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
+  gap: 4px;
 }
 
 .info-row .label {
@@ -694,10 +784,21 @@ input[type="password"]:focus {
 }
 
 .info-row .value {
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 500;
   color: #111827;
+  line-height: 1.45;
   word-break: break-word;
+}
+
+.learn-more-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #1f2937;
 }
 
 /* Toast */
@@ -768,20 +869,16 @@ input[type="password"]:focus {
   transition: background 0.14s ease, transform 0.1s ease;
 }
 
-
-
 #nav-bar.dark-nav .nav-btn:active {
   background: rgba(255, 255, 255, 0.2);
   transform: scale(0.92);
 }
 
-
-
 #nav-bar.light-nav .nav-btn:active {
   background: rgba(15, 23, 42, 0.14);
   transform: scale(0.92);
 }
-/* Pattern drag fix for Android WebView */
+
 #pattern-svg,
 #picker-pattern-svg {
   touch-action: none;
@@ -789,14 +886,11 @@ input[type="password"]:focus {
   user-select: none;
 }
 
-/* Prevent sticky hover shadows on touchscreens */
 @media (hover: hover) {
   #nav-bar.dark-nav .nav-btn:hover {
     background: rgba(255, 255, 255, 0.1);
   }
-  #nav-bar.light-nav .nav-btn:hover {
-    background: rgba(15, 23, 42, 0.06);
-  }
+  #nav-bar.light-nav .nav-btn:hover,
   .back-arrow-btn:hover {
     background: rgba(15, 23, 42, 0.06);
   }
@@ -806,11 +900,6 @@ input[type="password"]:focus {
 .back-arrow-btn {
   outline: none;
   -webkit-tap-highlight-color: transparent;
-}
-
-/* Android-style touch ripple animation for nav & back buttons */
-.nav-btn,
-.back-arrow-btn {
   position: relative;
   overflow: hidden;
   transition: transform 0.12s cubic-bezier(0.2, 0, 0, 1);

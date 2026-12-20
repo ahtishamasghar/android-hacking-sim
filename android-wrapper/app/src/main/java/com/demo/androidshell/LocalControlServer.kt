@@ -4,7 +4,6 @@ import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.io.OutputStream
 import java.net.ServerSocket
-import java.net.Socket
 import java.util.concurrent.Executors
 
 class LocalControlServer(
@@ -40,7 +39,7 @@ class LocalControlServer(
         executor.shutdownNow()
     }
 
-    private fun handleClient(socket: Socket) {
+    private fun handleClient(socket: java.net.Socket) {
         socket.use { s ->
             try {
                 val reader = BufferedReader(InputStreamReader(s.getInputStream()))
@@ -79,11 +78,20 @@ class LocalControlServer(
                         onCommand("lock", body)
                         """{"ok":true,"action":"lock"}"""
                     }
+                    "/no-timer" -> {
+                        onCommand("no-timer", body)
+                        """{"ok":true,"timerEnabled":false}"""
+                    }
+                    "/yes-timer" -> {
+                        onCommand("yes-timer", body)
+                        """{"ok":true,"timerEnabled":true}"""
+                    }
                     "/status" -> getStatusJson()
                     else -> """{"ok":false,"error":"unknown_endpoint"}"""
                 }
 
-                val status = if (path in listOf("/start", "/stop", "/lock", "/status")) "200 OK" else "404 Not Found"
+                val valid = path in listOf("/start", "/stop", "/lock", "/no-timer", "/yes-timer", "/status")
+                val status = if (valid) "200 OK" else "404 Not Found"
                 writeHttpResponse(s.getOutputStream(), status, responseBody)
             } catch (_: Exception) {
             }

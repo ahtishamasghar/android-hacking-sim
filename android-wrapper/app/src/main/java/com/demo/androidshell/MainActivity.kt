@@ -21,7 +21,7 @@ import java.net.NetworkInterface
 class MainActivity : Activity() {
     private lateinit var webView: WebView
     private var controlServer: LocalControlServer? = null
-    @Volatile private var latestStatusJson: String = """{"locked":true,"attackRunning":false}"""
+    @Volatile private var latestStatusJson: String = """{"locked":true,"attackRunning":false,"timerEnabled":true}"""
 
     private val screenOffReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -31,15 +31,16 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun triggerImmediateLock() {
+    private fun evalJs(script: String) {
         runOnUiThread {
             if (::webView.isInitialized) {
-                webView.evaluateJavascript(
-                    "if (window.lockDevice) { window.lockDevice(); }",
-                    null
-                )
+                webView.evaluateJavascript(script, null)
             }
         }
+    }
+
+    private fun triggerImmediateLock() {
+        evalJs("if (window.lockDevice) { window.lockDevice(); }")
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -59,7 +60,12 @@ class MainActivity : Activity() {
         settings.useWideViewPort = true
         settings.loadWithOverviewMode = true
 
-        webView.webViewClient = WebViewClient()
+        webView.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                refreshStatusCache()
+            }
+        }
         webView.addJavascriptInterface(AndroidBridge(), "AndroidBridge")
         webView.loadUrl("file:///android_asset/index.html")
 
@@ -68,45 +74,44 @@ class MainActivity : Activity() {
         controlServer = LocalControlServer(
             port = 8080,
             onCommand = { cmd, body ->
-                runOnUiThread {
-                    when (cmd) {
-                        "start" -> {
-                            val delayMs = try {
-                                if (!body.isNullOrEmpty()) JSONObject(body).optInt("delayMs", 30) else 30
-                            } catch (_: Exception) { 30 }
-                            webView.evaluateJavascript("if (window.startAttack) window.startAttack({delayMs: $delayMs});", null)
-                        }
-                        "stop" -> webView.evaluateJavascript("if (window.stopAttack) window.stopAttack();", null)
-                        "lock" -> triggerImmediateLock()
+                when (cmd) {
+                    "start" -> {
+                        val delayMs = try {
+                            if (!body.isNullOrEmpty()) JSONObject(body).optInt("delayMs", 30) else 30
+                        } catch (_: Exception) { 30 }
+                        val payload = JSONObject().put("delayMs", delayMs).toString()
+                        evalJs("if (window.startAttack) window.startAttack($payload);")
                     }
-                    refreshStatusCache()
+                    "stop" -> evalJs("if (window.stopAttack) window.stopAttack();")
+                    "lock" -> triggerImmediateLock()
+                    "no-timer" -> evalJs("if (window.setTimerEnabled) window.setTimerEnabled(false);")
+                    "yes-timer" -> evalJs("if (window.setTimerEnabled) window.setTimerEnabled(true);")
                 }
             },
             getStatusJson = {
-                runOnUiThread { refreshStatusCache() }
+                refreshStatusCache()
                 latestStatusJson
             }
         )
         controlServer?.start()
     }
 
-    override fun onPause() {
-        super.onPause()
-        triggerImmediateLock()
-    }
-
     override fun onResume() {
         super.onResume()
         hideSystemUI()
+        refreshStatusCache()
     }
 
     private fun refreshStatusCache() {
-        webView.evaluateJavascript("(window.getAttackStatus ? JSON.stringify(window.getAttackStatus()) : '{}')") { raw ->
-            if (!raw.isNullOrEmpty() && raw != "null") {
-                val cleaned = raw.trim('"')
-                    .replace("\\\"", "\"")
-                    .replace("\\\\", "\\")
-                if (cleaned.startsWith("{")) latestStatusJson = cleaned
+        if (!::webView.isInitialized) return
+        runOnUiThread {
+            webView.evaluateJavascript("(window.getAttackStatus ? JSON.stringify(window.getAttackStatus()) : '{}')") { raw ->
+                if (!raw.isNullOrEmpty() && raw != "null") {
+                    val cleaned = raw.trim('"')
+                        .replace("\\\"", "\"")
+                        .replace("\\\\", "\\")
+                    if (cleaned.startsWith("{")) latestStatusJson = cleaned
+                }
             }
         }
     }
@@ -154,6 +159,13 @@ class MainActivity : Activity() {
     }
 
     inner class AndroidBridge {
+        @JavascriptInterface
+        fun updateStatus(json: String) {
+            if (json.trim().startsWith("{")) {
+                latestStatusJson = json
+            }
+        }
+
         @JavascriptInterface
         fun getStoredConfig(): String {
             val prefs = getSharedPreferences("android_shell_prefs", Context.MODE_PRIVATE)

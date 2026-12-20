@@ -1,12 +1,29 @@
+const INTERMEDIATE_MAP = {
+  "1-3": 2, "3-1": 2,
+  "4-6": 5, "6-4": 5,
+  "7-9": 8, "9-7": 8,
+  "1-7": 4, "7-1": 4,
+  "2-8": 5, "8-2": 5,
+  "3-9": 6, "9-3": 6,
+  "1-9": 5, "9-1": 5,
+  "3-7": 5, "7-3": 5
+};
+
 const state = {
   locked: true,
+  lockStage: "clock", // "clock" or "auth"
   screen: "lock-screen",
   navHistory: [],
   mode: "pin", // "pin" or "pattern"
+  pinLength: 4, // 4 or 6
   targetPin: "0429",
   targetPattern: [1, 2, 5, 8],
   enteredPin: "",
   enteredPattern: [],
+  timerEnabled: true,
+  wrongAttempts: 0,
+  lockoutStep: 0,
+  lockoutUntil: 0,
   attackRunning: false,
   attackTimer: null,
   attemptCount: 0,
@@ -21,22 +38,18 @@ const LIGHT_SCREENS = new Set([
 
 function loadSavedConfig() {
   try {
+    let raw = "";
     if (window.AndroidBridge && typeof window.AndroidBridge.getStoredConfig === "function") {
-      const raw = window.AndroidBridge.getStoredConfig();
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed.mode) state.mode = parsed.mode;
-        if (parsed.pin) state.targetPin = parsed.pin;
-        if (Array.isArray(parsed.pattern) && parsed.pattern.length) state.targetPattern = parsed.pattern;
-        return;
-      }
+      raw = window.AndroidBridge.getStoredConfig() || "";
     }
-    const localSaved = localStorage.getItem("android_shell_config");
-    if (localSaved) {
-      const parsed = JSON.parse(localSaved);
+    if (!raw) raw = localStorage.getItem("android_shell_config") || "";
+    if (raw) {
+      const parsed = JSON.parse(raw);
       if (parsed.mode) state.mode = parsed.mode;
+      if (parsed.pinLength === 4 || parsed.pinLength === 6) state.pinLength = parsed.pinLength;
       if (parsed.pin) state.targetPin = parsed.pin;
       if (Array.isArray(parsed.pattern) && parsed.pattern.length) state.targetPattern = parsed.pattern;
+      if (typeof parsed.timerEnabled === "boolean") state.timerEnabled = parsed.timerEnabled;
     }
   } catch (_) {}
 }
@@ -44,8 +57,10 @@ function loadSavedConfig() {
 function saveConfig() {
   const payload = {
     mode: state.mode,
+    pinLength: state.pinLength,
     pin: state.targetPin,
-    pattern: state.targetPattern
+    pattern: state.targetPattern,
+    timerEnabled: state.timerEnabled
   };
   try {
     localStorage.setItem("android_shell_config", JSON.stringify(payload));
@@ -59,8 +74,58 @@ function saveConfig() {
 function updateLockSubtitle() {
   const el = document.getElementById("current-lock-subtitle");
   if (el) {
-    el.textContent = state.mode === "pin" ? "Current: 4-digit PIN" : "Current: 3×3 Pattern";
+    el.textContent = state.mode === "pin"
+      ? `Current: ${state.pinLength}-digit PIN`
+      : "Current: 3×3 Pattern";
   }
+  const tEl = document.getElementById("timer-status-subtitle");
+  if (tEl) {
+    tEl.textContent = state.timerEnabled
+      ? "Enabled (15s → 30s → 60s → 120s)"
+      : "Disabled (no-timer)";
+  }
+}
+
+function setTimerEnabled(enabled) {
+  state.timerEnabled = Boolean(enabled);
+  if (!state.timerEnabled) {
+    state.lockoutUntil = 0;
+  }
+  saveConfig();
+  syncNativeStatus();
+}
+
+function isTimerBlocked() {
+  if (!state.timerEnabled || state.attackRunning) return false;
+  return Date.now() < state.lockoutUntil;
+}
+
+function getRemainingLockoutSec() {
+  if (!isTimerBlocked()) return 0;
+  return Math.max(1, Math.ceil((state.lockoutUntil - Date.now()) / 1000));
+}
+
+function buildAnalogTicks() {
+  const g = document.getElementById("analog-ticks");
+  if (!g || g.children.length > 0) return;
+  for (let i = 0; i < 12; i++) {
+    const rad = (i * 30 * Math.PI) / 180;
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    line.setAttribute("x1", (70 + 52 * Math.cos(rad)).toFixed(1));
+    line.setAttribute("y1", (70 + 52 * Math.sin(rad)).toFixed(1));
+    line.setAttribute("x2", (70 + 59 * Math.cos(rad)).toFixed(1));
+    line.setAttribute("y2", (70 + 59 * Math.sin(rad)).toFixed(1));
+    line.setAttribute("class", "analog-tick");
+    g.appendChild(line);
+  }
+}
+
+function setAnalogHand(id, deg, len) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const rad = ((deg - 90) * Math.PI) / 180;
+  el.setAttribute("x2", (70 + len * Math.cos(rad)).toFixed(1));
+  el.setAttribute("y2", (70 + len * Math.sin(rad)).toFixed(1));
 }
 
 function updateClocks() {
@@ -78,10 +143,67 @@ function updateClocks() {
   document.getElementById("lock-clock").textContent = timeStr;
   document.getElementById("lock-date").textContent = dateStr;
 
-  const homeClock = document.getElementById("home-clock");
   const homeDate = document.getElementById("home-date");
-  if (homeClock) homeClock.textContent = timeStr;
   if (homeDate) homeDate.textContent = dateStr;
+
+  const secs = now.getSeconds();
+  const mins = now.getMinutes() + secs / 60;
+  const hrs = (now.getHours() % 12) + mins / 60;
+  setAnalogHand("analog-hour", hrs * 30, 28);
+  setAnalogHand("analog-minute", mins * 6, 42);
+  setAnalogHand("analog-second", secs * 6, 48);
+
+  if (state.locked && state.lockStage === "auth" && isTimerBlocked()) {
+    document.getElementById("lock-status-msg").textContent = `Too many attempts (${getRemainingLockoutSec()}s)`;
+  }
+}
+
+function syncShellAndStatusChrome(screenId) {
+  const shell = document.getElementById("device-shell");
+  const isLight = LIGHT_SCREENS.has(screenId);
+  const statusBar = document.getElementById("status-bar");
+  statusBar.classList.toggle("light-bar-status", isLight);
+  statusBar.classList.toggle("dark-bar", !isLight);
+
+  const wifiLeft = document.getElementById("status-wifi-left");
+  const wifiRight = document.getElementById("status-wifi-right");
+  const alarmEl = document.getElementById("status-alarm");
+  const statusClock = document.getElementById("status-clock");
+
+  if (state.locked) {
+    shell.classList.remove("unlocked");
+    shell.classList.toggle("lock-stage-clock", state.lockStage === "clock");
+    shell.classList.toggle("lock-stage-auth", state.lockStage === "auth");
+    if (wifiLeft) wifiLeft.classList.remove("hidden");
+    if (wifiRight) wifiRight.classList.add("hidden");
+    if (alarmEl) alarmEl.classList.remove("hidden");
+    if (statusClock) statusClock.classList.add("hidden");
+  } else {
+    shell.classList.add("unlocked");
+    shell.classList.remove("lock-stage-clock", "lock-stage-auth");
+    if (wifiLeft) wifiLeft.classList.add("hidden");
+    if (wifiRight) wifiRight.classList.remove("hidden");
+    if (alarmEl) alarmEl.classList.add("hidden");
+    if (statusClock) statusClock.classList.remove("hidden");
+  }
+
+  const navBar = document.getElementById("nav-bar");
+  navBar.classList.toggle("hidden", state.locked);
+  navBar.classList.toggle("light-nav", isLight);
+  navBar.classList.toggle("dark-nav", !isLight);
+}
+
+function setLockStage(stage) {
+  state.lockStage = stage;
+  const clockStage = document.getElementById("lock-clock-stage");
+  const authStage = document.getElementById("lock-auth-stage");
+  if (clockStage) clockStage.classList.toggle("hidden", stage !== "clock");
+  if (authStage) authStage.classList.toggle("hidden", stage !== "auth");
+  if (stage === "auth") {
+    applyActiveAuthMode();
+  }
+  syncShellAndStatusChrome("lock-screen");
+  syncNativeStatus();
 }
 
 function showScreen(screenId, pushHistory = true) {
@@ -98,15 +220,7 @@ function showScreen(screenId, pushHistory = true) {
   const targetEl = document.getElementById(screenId);
   if (targetEl) targetEl.classList.add("active");
 
-  const isLight = LIGHT_SCREENS.has(screenId);
-  const statusBar = document.getElementById("status-bar");
-  statusBar.classList.toggle("light-bar-status", isLight);
-  statusBar.classList.toggle("dark-bar", !isLight);
-
-  const navBar = document.getElementById("nav-bar");
-  navBar.classList.toggle("hidden", state.locked);
-  navBar.classList.toggle("light-nav", isLight);
-  navBar.classList.toggle("dark-nav", !isLight);
+  syncShellAndStatusChrome(screenId);
 
   if (screenId === "about-phone-screen") {
     renderAboutPhone();
@@ -114,6 +228,7 @@ function showScreen(screenId, pushHistory = true) {
   if (screenId === "settings-screen") {
     updateLockSubtitle();
   }
+  syncNativeStatus();
 }
 
 function showToast(msg) {
@@ -124,6 +239,20 @@ function showToast(msg) {
   showToast._t = setTimeout(() => toast.classList.remove("show"), 1600);
 }
 
+function renderPinDots() {
+  const dotsWrap = document.getElementById("pin-dots");
+  dotsWrap.innerHTML = "";
+  for (let i = 0; i < state.pinLength; i++) {
+    const dot = document.createElement("span");
+    dot.className = "dot" + (i < state.enteredPin.length ? " filled" : "");
+    dotsWrap.appendChild(dot);
+  }
+  const rightBtn = document.getElementById("pin-right-btn");
+  if (rightBtn) {
+    rightBtn.textContent = state.enteredPin.length > 0 ? "Delete" : "Back";
+  }
+}
+
 function applyActiveAuthMode() {
   state.enteredPin = "";
   state.enteredPattern = [];
@@ -132,23 +261,39 @@ function applyActiveAuthMode() {
 
   document.getElementById("pin-container").classList.toggle("active", state.mode === "pin");
   document.getElementById("pattern-container").classList.toggle("active", state.mode === "pattern");
-  document.getElementById("lock-status-msg").textContent =
-    state.mode === "pin" ? "Enter PIN" : "Draw pattern";
+  if (isTimerBlocked()) {
+    document.getElementById("lock-status-msg").textContent = `Too many attempts (${getRemainingLockoutSec()}s)`;
+  } else {
+    document.getElementById("lock-status-msg").textContent =
+      state.mode === "pin" ? "Enter PIN" : "Draw pattern";
+  }
 }
 
-// PIN Handling
-function renderPinDots() {
-  const dots = document.querySelectorAll("#pin-dots .dot");
-  dots.forEach((dot, idx) => {
-    dot.classList.toggle("filled", idx < state.enteredPin.length);
-  });
+function recordWrongAttempt(defaultLabel) {
+  state.wrongAttempts += 1;
+  if (state.timerEnabled && !state.attackRunning && state.wrongAttempts % 5 === 0) {
+    const sec = 15 * Math.pow(2, state.lockoutStep);
+    state.lockoutStep += 1;
+    state.lockoutUntil = Date.now() + sec * 1000;
+    document.getElementById("lock-status-msg").textContent = `Too many attempts (${sec}s)`;
+    syncNativeStatus();
+    return;
+  }
+  document.getElementById("lock-status-msg").textContent = defaultLabel;
+  syncNativeStatus();
 }
 
 function pressDigit(digit) {
-  if (state.enteredPin.length >= 4) return;
+  if (state.attackRunning || isTimerBlocked()) {
+    if (isTimerBlocked()) {
+      document.getElementById("lock-status-msg").textContent = `Too many attempts (${getRemainingLockoutSec()}s)`;
+    }
+    return;
+  }
+  if (state.enteredPin.length >= state.pinLength) return;
   state.enteredPin += digit;
   renderPinDots();
-  if (state.enteredPin.length === 4) {
+  if (state.enteredPin.length === state.pinLength) {
     verifyPin(state.enteredPin);
   }
 }
@@ -161,23 +306,37 @@ function verifyPin(candidate) {
     dotsBox.classList.remove("shake");
     void dotsBox.offsetWidth;
     dotsBox.classList.add("shake");
-    document.getElementById("lock-status-msg").textContent = "Wrong PIN";
+    recordWrongAttempt("Incorrect PIN");
     setTimeout(() => {
       state.enteredPin = "";
       renderPinDots();
-      if (!state.attackRunning) {
+      if (!state.attackRunning && !isTimerBlocked()) {
         document.getElementById("lock-status-msg").textContent = "Enter PIN";
       }
-    }, 220);
+    }, 320);
   }
 }
 
-// 3x3 Pattern Line Drawing (Lock Screen)
 function getPatternCoords(nodeNum, spacing = 100, offset = 50) {
   const idx = nodeNum - 1;
   const col = idx % 3;
   const row = Math.floor(idx / 3);
   return { x: offset + col * spacing, y: offset + row * spacing };
+}
+
+function appendGeometricNodes(seq, nodeId) {
+  const out = seq.slice();
+  if (out.length > 0) {
+    const prev = out[out.length - 1];
+    const mid = INTERMEDIATE_MAP[`${prev}-${nodeId}`];
+    if (mid && !out.includes(mid)) {
+      out.push(mid);
+    }
+  }
+  if (!out.includes(nodeId)) {
+    out.push(nodeId);
+  }
+  return out;
 }
 
 function buildLockPatternSvg() {
@@ -211,32 +370,29 @@ function buildLockPatternSvg() {
 
   function clientToSvg(clientX, clientY) {
     const rect = svg.getBoundingClientRect();
-    const scaleX = 300 / rect.width;
-    const scaleY = 300 / rect.height;
     return {
-      x: (clientX - rect.left) * scaleX,
-      y: (clientY - rect.top) * scaleY
+      x: ((clientX - rect.left) * 300) / rect.width,
+      y: ((clientY - rect.top) * 300) / rect.height
     };
   }
 
   function hitTestNode(pt, radius = 40) {
     for (let n = 1; n <= 9; n++) {
       const c = getPatternCoords(n, 100, 50);
-      const dist = Math.hypot(pt.x - c.x, pt.y - c.y);
-      if (dist <= radius) return n;
+      if (Math.hypot(pt.x - c.x, pt.y - c.y) <= radius) return n;
     }
     return null;
   }
 
   svg.addEventListener("pointerdown", (e) => {
     e.preventDefault();
-    if (state.attackRunning || state.mode !== "pattern") return;
+    if (state.attackRunning || state.mode !== "pattern" || isTimerBlocked()) return;
     svg.setPointerCapture(e.pointerId);
     dragging = true;
     state.enteredPattern = [];
     const pt = clientToSvg(e.clientX, e.clientY);
     const hit = hitTestNode(pt);
-    if (hit) state.enteredPattern.push(hit);
+    if (hit) state.enteredPattern = appendGeometricNodes([], hit);
     renderLockPattern(pt);
   });
 
@@ -245,8 +401,8 @@ function buildLockPatternSvg() {
     if (!dragging || state.attackRunning) return;
     const pt = clientToSvg(e.clientX, e.clientY);
     const hit = hitTestNode(pt);
-    if (hit && !state.enteredPattern.includes(hit)) {
-      state.enteredPattern.push(hit);
+    if (hit) {
+      state.enteredPattern = appendGeometricNodes(state.enteredPattern, hit);
     }
     renderLockPattern(pt);
   });
@@ -289,23 +445,27 @@ function verifyPattern(candidateArr) {
   if (match) {
     unlockDevice();
   } else {
-    document.getElementById("lock-status-msg").textContent = "Wrong pattern";
+    recordWrongAttempt("Incorrect pattern");
     setTimeout(() => {
       state.enteredPattern = [];
       renderLockPattern(null);
-      if (!state.attackRunning) {
+      if (!state.attackRunning && !isTimerBlocked()) {
         document.getElementById("lock-status-msg").textContent = "Draw pattern";
       }
-    }, 240);
+    }, 320);
   }
 }
 
 function unlockDevice() {
   stopAttack();
   state.locked = false;
+  state.lockStage = "clock";
   state.enteredPin = "";
   state.enteredPattern = [];
   state.navHistory = [];
+  state.wrongAttempts = 0;
+  state.lockoutStep = 0;
+  state.lockoutUntil = 0;
   renderPinDots();
   renderLockPattern(null);
   showScreen("home-screen", false);
@@ -314,54 +474,84 @@ function unlockDevice() {
 function lockDevice() {
   stopAttack();
   state.locked = true;
+  state.lockStage = "clock";
   state.navHistory = [];
+  const clockStage = document.getElementById("lock-clock-stage");
+  const authStage = document.getElementById("lock-auth-stage");
+  if (clockStage) clockStage.classList.remove("hidden");
+  if (authStage) authStage.classList.add("hidden");
   applyActiveAuthMode();
   const navBar = document.getElementById("nav-bar");
   if (navBar) navBar.classList.add("hidden");
   showScreen("lock-screen", false);
 }
 
-// Brute-Force Attack Engine
+// Geometric Pattern Brute-Force Candidate Generator (never skips unvisited middle nodes)
 function generatePatternCandidates() {
   const results = [];
-  const nodes = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  const visited = new Array(10).fill(false);
+
   function backtrack(path, maxLen) {
+    if (results.length >= 2500) return;
     if (path.length >= 4) results.push([...path]);
     if (path.length === maxLen) return;
-    for (const n of nodes) {
-      if (!path.includes(n)) {
-        path.push(n);
-        backtrack(path, maxLen);
-        path.pop();
-      }
+    const cur = path[path.length - 1];
+    for (let n = 1; n <= 9; n++) {
+      if (visited[n]) continue;
+      const mid = INTERMEDIATE_MAP[`${cur}-${n}`];
+      if (mid && !visited[mid]) continue;
+      visited[n] = true;
+      path.push(n);
+      backtrack(path, maxLen);
+      path.pop();
+      visited[n] = false;
     }
   }
-  backtrack([], 5);
+
+  for (let start = 1; start <= 9; start++) {
+    visited[start] = true;
+    backtrack([start], 5);
+    visited[start] = false;
+    if (results.length >= 2500) break;
+  }
   return results;
+}
+
+function syncNativeStatus() {
+  try {
+    if (window.AndroidBridge && typeof window.AndroidBridge.updateStatus === "function") {
+      window.AndroidBridge.updateStatus(JSON.stringify(getAttackStatus()));
+    }
+  } catch (_) {}
 }
 
 function startAttack(options = {}) {
   if (!state.locked) lockDevice();
   stopAttack();
+  setLockStage("auth");
+
   state.attackRunning = true;
   state.attemptCount = 0;
+  state.lockoutUntil = 0;
 
   const delayMs = Number(options.delayMs) || 30;
 
   if (state.mode === "pin") {
+    const maxVal = Math.pow(10, state.pinLength) - 1;
     let idx = 0;
     state.attackTimer = setInterval(() => {
-      if (!state.attackRunning || idx > 9999) {
+      if (!state.attackRunning || idx > maxVal) {
         stopAttack();
         return;
       }
-      const candidate = String(idx).padStart(4, "0");
+      const candidate = String(idx).padStart(state.pinLength, "0");
       idx++;
       state.attemptCount++;
       state.currentCandidate = candidate;
       state.enteredPin = candidate;
       renderPinDots();
       document.getElementById("lock-status-msg").textContent = `Trying ${candidate}`;
+      syncNativeStatus();
 
       if (candidate === state.targetPin) {
         unlockDevice();
@@ -381,6 +571,7 @@ function startAttack(options = {}) {
       state.enteredPattern = candidate;
       renderLockPattern(null);
       document.getElementById("lock-status-msg").textContent = `Trying ${candidate.join("-")}`;
+      syncNativeStatus();
 
       const matched =
         candidate.length === state.targetPattern.length &&
@@ -390,6 +581,7 @@ function startAttack(options = {}) {
       }
     }, Math.max(delayMs, 60));
   }
+  syncNativeStatus();
 }
 
 function stopAttack() {
@@ -398,23 +590,31 @@ function stopAttack() {
     clearInterval(state.attackTimer);
     state.attackTimer = null;
   }
+  syncNativeStatus();
 }
 
 function getAttackStatus() {
   return {
     locked: state.locked,
+    lockStage: state.lockStage,
     screen: state.screen,
     mode: state.mode,
+    pinLength: state.pinLength,
+    timerEnabled: state.timerEnabled,
     attackRunning: state.attackRunning,
     attemptCount: state.attemptCount,
     currentCandidate: state.currentCandidate
   };
 }
 
-// Change Password Screen with Drag Pattern Picker
 function initChangePassword() {
   const pinOpt = document.getElementById("type-pin-btn");
   const patOpt = document.getElementById("type-pattern-btn");
+  const toggleLenBtn = document.getElementById("toggle-pin-length-btn");
+  const pinTypeTitle = document.getElementById("pin-type-title");
+  const pinTypeSub = document.getElementById("pin-type-sub");
+  const newPinLabel = document.getElementById("new-pin-label");
+  const confirmPinLabel = document.getElementById("confirm-pin-label");
   const pinBox = document.getElementById("new-pin-box");
   const patBox = document.getElementById("new-pattern-box");
   const pinInput = document.getElementById("new-pin-input");
@@ -449,6 +649,19 @@ function initChangePassword() {
     group.appendChild(ring);
     group.appendChild(core);
     pickerG.appendChild(group);
+  }
+
+  function syncPinLengthUi() {
+    const len = state.pinLength;
+    pinTypeTitle.textContent = `${len}-Digit PIN`;
+    pinTypeSub.textContent = `Numeric ${len}-digit unlock code`;
+    newPinLabel.textContent = `New PIN (${len} digits)`;
+    confirmPinLabel.textContent = `Confirm PIN (${len} digits)`;
+    pinInput.maxLength = len;
+    confirmInput.maxLength = len;
+    pinInput.placeholder = `Enter ${len} digits`;
+    confirmInput.placeholder = `Re-enter ${len} digits`;
+    toggleLenBtn.textContent = len === 4 ? "Use 6-Digit PIN" : "Use 4-Digit PIN";
   }
 
   function renderPicker(livePt = null) {
@@ -490,7 +703,7 @@ function initChangePassword() {
     picked = [];
     const pt = toPickerSvg(e.clientX, e.clientY);
     const hit = hitPicker(pt);
-    if (hit) picked.push(hit);
+    if (hit) picked = appendGeometricNodes([], hit);
     renderPicker(pt);
   });
 
@@ -499,7 +712,7 @@ function initChangePassword() {
     if (!pickerDragging) return;
     const pt = toPickerSvg(e.clientX, e.clientY);
     const hit = hitPicker(pt);
-    if (hit && !picked.includes(hit)) picked.push(hit);
+    if (hit) picked = appendGeometricNodes(picked, hit);
     renderPicker(pt);
   });
 
@@ -519,10 +732,25 @@ function initChangePassword() {
     pinBox.style.display = m === "pin" ? "block" : "none";
     patBox.style.display = m === "pattern" ? "block" : "none";
     feedback.textContent = "";
+    syncPinLengthUi();
     if (m === "pattern") renderPicker(null);
   }
 
   setModeUi(state.mode);
+
+  toggleLenBtn.addEventListener("click", () => {
+    state.pinLength = state.pinLength === 4 ? 6 : 4;
+    if (state.targetPin.length !== state.pinLength) {
+      state.targetPin = state.pinLength === 6 ? "042900" : "0429";
+    }
+    pinInput.value = "";
+    confirmInput.value = "";
+    saveConfig();
+    syncPinLengthUi();
+    renderPinDots();
+    feedback.style.color = "#2563eb";
+    feedback.textContent = `Switched to ${state.pinLength}-digit PIN.`;
+  });
 
   pinOpt.addEventListener("click", () => setModeUi("pin"));
   patOpt.addEventListener("click", () => {
@@ -537,11 +765,13 @@ function initChangePassword() {
 
   document.getElementById("save-credential-btn").addEventListener("click", () => {
     if (selectedMode === "pin") {
+      const len = state.pinLength;
       const p1 = pinInput.value.trim();
       const p2 = confirmInput.value.trim();
-      if (!/^\d{4}$/.test(p1)) {
+      const re = new RegExp(`^\\d{${len}}$`);
+      if (!re.test(p1)) {
         feedback.style.color = "#dc2626";
-        feedback.textContent = "PIN must be exactly 4 digits.";
+        feedback.textContent = `PIN must be exactly ${len} digits.`;
         return;
       }
       if (p1 !== p2) {
@@ -569,7 +799,6 @@ function initChangePassword() {
   });
 }
 
-// About Phone
 function renderAboutPhone() {
   const container = document.getElementById("about-details");
   let nativeInfo = {};
@@ -580,11 +809,11 @@ function renderAboutPhone() {
   } catch (_) {}
 
   const rows = [
-    ["Device name", nativeInfo.deviceName || "Android Device"],
-    ["Model", nativeInfo.model || "Mobile"],
-    ["Android version", nativeInfo.androidVersion || "14"],
-    ["Security patch", nativeInfo.securityPatch || "2026-12-01"],
-    ["IP address", nativeInfo.ipAddress || "192.168.1.x (Available on device)"],
+    ["Device name", nativeInfo.deviceName || "Huawei Y9s"],
+    ["Model", nativeInfo.model || "STK-L21"],
+    ["Android version", nativeInfo.androidVersion || "10"],
+    ["Security patch", nativeInfo.securityPatch || "2020-05-01"],
+    ["IP address", nativeInfo.ipAddress || "192.168.1.x"],
     ["Build number", nativeInfo.buildNumber || navigator.userAgent]
   ];
 
@@ -596,19 +825,38 @@ function renderAboutPhone() {
     .join("");
 }
 
-// Event Bindings
+// Swipe up on initial clock view to reveal PIN / Pattern
+const clockStageEl = document.getElementById("lock-clock-stage");
+let swipeStartY = null;
+clockStageEl.addEventListener("pointerdown", (e) => {
+  swipeStartY = e.clientY;
+});
+clockStageEl.addEventListener("pointerup", (e) => {
+  if (swipeStartY !== null && swipeStartY - e.clientY > 40) {
+    setLockStage("auth");
+  }
+  swipeStartY = null;
+});
+clockStageEl.addEventListener("click", () => {
+  setLockStage("auth");
+});
+
 document.querySelectorAll("#keypad .key[data-digit]").forEach((btn) => {
   btn.addEventListener("click", () => pressDigit(btn.dataset.digit));
 });
 
-document.getElementById("backspace-btn").addEventListener("click", () => {
-  state.enteredPin = state.enteredPin.slice(0, -1);
-  renderPinDots();
+document.getElementById("emergency-btn").addEventListener("click", (e) => {
+  e.preventDefault();
 });
 
-document.getElementById("pattern-clear-btn").addEventListener("click", () => {
-  state.enteredPattern = [];
-  renderLockPattern(null);
+document.getElementById("pin-right-btn").addEventListener("click", () => {
+  if (state.attackRunning) return;
+  if (state.enteredPin.length > 0) {
+    state.enteredPin = state.enteredPin.slice(0, -1);
+    renderPinDots();
+  } else {
+    setLockStage("clock");
+  }
 });
 
 const searchBar = document.getElementById("google-search-bar");
@@ -624,12 +872,21 @@ document.getElementById("open-settings-tile").addEventListener("click", () => {
   showScreen("settings-screen");
 });
 
+document.getElementById("open-about-shortcut-tile").addEventListener("click", () => {
+  showScreen("about-phone-screen");
+});
+
 document.getElementById("home-lock-tile").addEventListener("click", () => {
   lockDevice();
 });
 
 document.querySelectorAll(".disabled-row").forEach((row) => {
   row.addEventListener("click", () => showToast(`${row.dataset.row} is managed by system`));
+});
+
+document.getElementById("toggle-lockout-timer-row").addEventListener("click", () => {
+  setTimerEnabled(!state.timerEnabled);
+  showToast(state.timerEnabled ? "Lockout timer enabled" : "Lockout timer disabled");
 });
 
 document.getElementById("open-change-password-row").addEventListener("click", () => {
@@ -649,10 +906,14 @@ document.getElementById("changepw-back-btn").addEventListener("click", () => {
 });
 
 document.getElementById("about-back-btn").addEventListener("click", () => {
-  showScreen("settings-screen", false);
+  if (state.navHistory.length > 0) {
+    const prev = state.navHistory.pop();
+    showScreen(prev, false);
+  } else {
+    showScreen("home-screen", false);
+  }
 });
 
-// 3-Button Navigation Bar
 document.getElementById("nav-home").addEventListener("click", () => {
   if (!state.locked) {
     state.navHistory = [];
@@ -661,6 +922,10 @@ document.getElementById("nav-home").addEventListener("click", () => {
 });
 
 document.getElementById("nav-back").addEventListener("click", () => {
+  if (state.locked && state.lockStage === "auth") {
+    setLockStage("clock");
+    return;
+  }
   if (!state.locked && state.navHistory.length > 0) {
     const prev = state.navHistory.pop();
     showScreen(prev, false);
@@ -671,26 +936,28 @@ document.getElementById("nav-recents").addEventListener("click", () => {
   if (!state.locked) showToast("No recent tasks");
 });
 
-// Window hooks for Kotlin WebView & Wi-Fi server
 window.startAttack = startAttack;
 window.stopAttack = stopAttack;
 window.lockDevice = lockDevice;
 window.unlockDevice = unlockDevice;
 window.getAttackStatus = getAttackStatus;
+window.setTimerEnabled = setTimerEnabled;
 
-// Init
 loadSavedConfig();
+buildAnalogTicks();
 buildLockPatternSvg();
 initChangePassword();
 updateLockSubtitle();
 updateClocks();
-setInterval(updateClocks, 15000);
+setInterval(updateClocks, 1000);
 applyActiveAuthMode();
+syncShellAndStatusChrome("lock-screen");
+syncNativeStatus();
+
 document.querySelectorAll(".nav-btn, .back-arrow-btn").forEach((btn) => {
   btn.addEventListener("click", () => btn.blur());
 });
 
-// Instant touch ripple + subtle bounce for nav & back buttons
 document.querySelectorAll(".nav-btn, .back-arrow-btn").forEach((btn) => {
   btn.addEventListener("pointerdown", () => {
     btn.classList.add("pressing");
