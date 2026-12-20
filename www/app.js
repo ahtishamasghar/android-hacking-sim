@@ -346,15 +346,25 @@ function lockDevice() {
   stopAttack();
   state.locked = true;
   state.lockStage = "clock";
+  state.enteredPin = "";
+  state.enteredPattern = [];
   state.navHistory = [];
   const clockStage = document.getElementById("lock-clock-stage");
   const authStage = document.getElementById("lock-auth-stage");
   if (clockStage) clockStage.classList.remove("hidden");
   if (authStage) authStage.classList.add("hidden");
-  applyActiveAuthMode();
   const navBar = document.getElementById("nav-bar");
   if (navBar) navBar.classList.add("hidden");
-  showScreen("lock-screen", false);
+  document.querySelectorAll(".screen").forEach((el) => {
+    el.classList.remove("active");
+    el.classList.remove("has-nav");
+  });
+  const lockEl = document.getElementById("lock-screen");
+  if (lockEl) lockEl.classList.add("active");
+  state.screen = "lock-screen";
+  applyActiveAuthMode();
+  syncShellAndStatusChrome("lock-screen");
+  syncNativeStatus();
 }
 
 function generatePatternCandidates() {

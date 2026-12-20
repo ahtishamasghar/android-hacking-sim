@@ -40,7 +40,22 @@ class MainActivity : Activity() {
     }
 
     private fun triggerImmediateLock() {
-        evalJs("if (window.lockDevice) { window.lockDevice(); }")
+        latestStatusJson = """{"locked":true,"lockStage":"clock","screen":"lock-screen","attackRunning":false}"""
+        if (::webView.isInitialized) {
+            webView.post {
+                webView.evaluateJavascript("if (window.lockDevice) { window.lockDevice(); }", null)
+            }
+        }
+    }
+
+    override fun onPause() {
+        triggerImmediateLock()
+        super.onPause()
+    }
+
+    override fun onStop() {
+        triggerImmediateLock()
+        super.onStop()
     }
 
     @SuppressLint("SetJavaScriptEnabled")
