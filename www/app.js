@@ -104,6 +104,7 @@ function setTimerEnabled(enabled) {
   state.timerEnabled = Boolean(enabled);
   if (!state.timerEnabled) {
     state.lockoutUntil = 0;
+    clearLockoutCountdown();
   }
   saveConfig();
   syncNativeStatus();
@@ -119,13 +120,39 @@ function setLockMsg(text) {
   if (el) el.textContent = text;
 }
 
+let lockoutCountdownTimer = null;
+
+function clearLockoutCountdown() {
+  if (lockoutCountdownTimer) {
+    clearInterval(lockoutCountdownTimer);
+    lockoutCountdownTimer = null;
+  }
+}
+
+function startLockoutCountdown() {
+  clearLockoutCountdown();
+  const tick = () => {
+    if (!state.locked || !isTimerBlocked()) {
+      clearLockoutCountdown();
+      if (state.locked && !state.attackRunning) {
+        setLockMsg(state.mode === "pattern" ? "Draw pattern" : `Enter ${state.pinLength}-digit PIN`);
+      }
+      syncNativeStatus();
+      return;
+    }
+    setLockMsg(`Too many attempts (${getRemainingLockoutSec()}s)`);
+  };
+  tick();
+  lockoutCountdownTimer = setInterval(tick, 1000);
+}
+
 function recordWrongAttempt(defaultLabel) {
   state.wrongAttempts += 1;
   if (state.timerEnabled && state.wrongAttempts % 5 === 0) {
     const sec = 15 * Math.pow(2, state.lockoutStep);
     state.lockoutStep += 1;
     state.lockoutUntil = Date.now() + sec * 1000;
-    setLockMsg(`Too many attempts (${sec}s)`);
+    startLockoutCountdown();
     syncNativeStatus();
     return;
   }
@@ -227,15 +254,14 @@ function syncShellAndStatusChrome(screenId) {
     statusBar.classList.toggle("dark-bar", !isLight);
   }
 
+  if (wifiLeft) wifiLeft.classList.add("hidden");
+  if (wifiRight) wifiRight.classList.remove("hidden");
+
   if (state.locked) {
     if (statusClock) statusClock.classList.add("hidden");
-    if (wifiLeft) wifiLeft.classList.remove("hidden");
-    if (wifiRight) wifiRight.classList.add("hidden");
     if (navBar) navBar.classList.add("hidden");
   } else {
     if (statusClock) statusClock.classList.remove("hidden");
-    if (wifiLeft) wifiLeft.classList.add("hidden");
-    if (wifiRight) wifiRight.classList.remove("hidden");
     if (navBar) {
       navBar.classList.remove("hidden");
       navBar.classList.toggle("light-nav", isLight);
@@ -439,6 +465,7 @@ function unlockDevice() {
   state.wrongAttempts = 0;
   state.lockoutStep = 0;
   state.lockoutUntil = 0;
+  clearLockoutCountdown();
   renderPinDots();
   renderLockPattern(null);
   showScreen("home-screen", false);
