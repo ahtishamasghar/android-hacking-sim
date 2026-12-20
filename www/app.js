@@ -277,6 +277,9 @@ function showScreen(screenId, pushHistory = true) {
 
   if (screenId === "about-phone-screen") {
     renderAboutPhone();
+  } else if (screenId === "home-screen") {
+    buildAnalogTicks();
+    updateClocks();
   }
 
   syncShellAndStatusChrome(screenId);
@@ -655,9 +658,18 @@ function updateClocks() {
   const minHand = document.getElementById("analog-minute");
   const hrHand = document.getElementById("analog-hour");
 
-  if (secHand) secHand.setAttribute("transform", `rotate(${(sec * 6).toFixed(1)} 70 70)`);
-  if (minHand) minHand.setAttribute("transform", `rotate(${(min * 6).toFixed(1)} 70 70)`);
-  if (hrHand) hrHand.setAttribute("transform", `rotate(${(hr * 30).toFixed(1)} 70 70)`);
+  if (secHand) {
+    secHand.removeAttribute("transform");
+    secHand.style.transform = `rotate(${(sec * 6).toFixed(1)}deg)`;
+  }
+  if (minHand) {
+    minHand.removeAttribute("transform");
+    minHand.style.transform = `rotate(${(min * 6).toFixed(1)}deg)`;
+  }
+  if (hrHand) {
+    hrHand.removeAttribute("transform");
+    hrHand.style.transform = `rotate(${(hr * 30).toFixed(1)}deg)`;
+  }
 }
 
 function initPatternPicker() {
