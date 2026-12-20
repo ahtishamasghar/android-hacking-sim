@@ -20,7 +20,7 @@ const state = {
   targetPattern: [1, 2, 5, 8],
   enteredPin: "",
   enteredPattern: [],
-  timerEnabled: true,
+  timerEnabled: true, // backend-controlled, enabled by default
   wrongAttempts: 0,
   lockoutStep: 0,
   lockoutUntil: 0,
@@ -32,7 +32,9 @@ const state = {
 
 const LIGHT_SCREENS = new Set([
   "settings-screen",
-  "change-password-screen",
+  "pin4-screen",
+  "pin6-screen",
+  "pattern-screen",
   "about-phone-screen"
 ]);
 
@@ -68,22 +70,16 @@ function saveConfig() {
       window.AndroidBridge.setStoredConfig(JSON.stringify(payload));
     }
   } catch (_) {}
-  updateLockSubtitle();
+  updateLockSubtitles();
 }
 
-function updateLockSubtitle() {
-  const el = document.getElementById("current-lock-subtitle");
-  if (el) {
-    el.textContent = state.mode === "pin"
-      ? `Current: ${state.pinLength}-digit PIN`
-      : "Current: 3×3 Pattern";
-  }
-  const tEl = document.getElementById("timer-status-subtitle");
-  if (tEl) {
-    tEl.textContent = state.timerEnabled
-      ? "Enabled (15s → 30s → 60s → 120s)"
-      : "Disabled (no-timer)";
-  }
+function updateLockSubtitles() {
+  const p4 = document.getElementById("sub-pin4");
+  const p6 = document.getElementById("sub-pin6");
+  const pat = document.getElementById("sub-pattern");
+  if (p4) p4.textContent = state.mode === "pin" && state.pinLength === 4 ? "Active" : "Set 4-digit unlock PIN";
+  if (p6) p6.textContent = state.mode === "pin" && state.pinLength === 6 ? "Active" : "Set 6-digit unlock PIN";
+  if (pat) pat.textContent = state.mode === "pattern" ? "Active" : "3×3 connected pattern";
 }
 
 function setTimerEnabled(enabled) {
@@ -120,14 +116,6 @@ function buildAnalogTicks() {
   }
 }
 
-function setAnalogHand(id, deg, len) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  const rad = ((deg - 90) * Math.PI) / 180;
-  el.setAttribute("x2", (70 + len * Math.cos(rad)).toFixed(1));
-  el.setAttribute("y2", (70 + len * Math.sin(rad)).toFixed(1));
-}
-
 function updateClocks() {
   const now = new Date();
   const hh = String(now.getHours()).padStart(2, "0");
@@ -149,9 +137,13 @@ function updateClocks() {
   const secs = now.getSeconds();
   const mins = now.getMinutes() + secs / 60;
   const hrs = (now.getHours() % 12) + mins / 60;
-  setAnalogHand("analog-hour", hrs * 30, 28);
-  setAnalogHand("analog-minute", mins * 6, 42);
-  setAnalogHand("analog-second", secs * 6, 48);
+
+  const hourEl = document.getElementById("analog-hour");
+  const minEl = document.getElementById("analog-minute");
+  const secEl = document.getElementById("analog-second");
+  if (hourEl) hourEl.style.transform = `rotate(${(hrs * 30).toFixed(2)}deg)`;
+  if (minEl) minEl.style.transform = `rotate(${(mins * 6).toFixed(2)}deg)`;
+  if (secEl) secEl.style.transform = `rotate(${(secs * 6).toFixed(2)}deg)`;
 
   if (state.locked && state.lockStage === "auth" && isTimerBlocked()) {
     document.getElementById("lock-status-msg").textContent = `Too many attempts (${getRemainingLockoutSec()}s)`;
@@ -226,7 +218,7 @@ function showScreen(screenId, pushHistory = true) {
     renderAboutPhone();
   }
   if (screenId === "settings-screen") {
-    updateLockSubtitle();
+    updateLockSubtitles();
   }
   syncNativeStatus();
 }
@@ -486,7 +478,6 @@ function lockDevice() {
   showScreen("lock-screen", false);
 }
 
-// Geometric Pattern Brute-Force Candidate Generator (never skips unvisited middle nodes)
 function generatePatternCandidates() {
   const results = [];
   const visited = new Array(10).fill(false);
@@ -607,25 +598,13 @@ function getAttackStatus() {
   };
 }
 
-function initChangePassword() {
-  const pinOpt = document.getElementById("type-pin-btn");
-  const patOpt = document.getElementById("type-pattern-btn");
-  const toggleLenBtn = document.getElementById("toggle-pin-length-btn");
-  const pinTypeTitle = document.getElementById("pin-type-title");
-  const pinTypeSub = document.getElementById("pin-type-sub");
-  const newPinLabel = document.getElementById("new-pin-label");
-  const confirmPinLabel = document.getElementById("confirm-pin-label");
-  const pinBox = document.getElementById("new-pin-box");
-  const patBox = document.getElementById("new-pattern-box");
-  const pinInput = document.getElementById("new-pin-input");
-  const confirmInput = document.getElementById("confirm-pin-input");
+function initPatternPicker() {
   const pickerG = document.getElementById("picker-pattern-nodes");
   const pickerSvg = document.getElementById("picker-pattern-svg");
   const pickerLine = document.getElementById("picker-pattern-line");
   const preview = document.getElementById("pattern-preview-label");
-  const feedback = document.getElementById("save-feedback");
+  const feedback = document.getElementById("pattern-feedback");
 
-  let selectedMode = state.mode;
   let picked = [...state.targetPattern];
 
   for (let n = 1; n <= 9; n++) {
@@ -649,19 +628,6 @@ function initChangePassword() {
     group.appendChild(ring);
     group.appendChild(core);
     pickerG.appendChild(group);
-  }
-
-  function syncPinLengthUi() {
-    const len = state.pinLength;
-    pinTypeTitle.textContent = `${len}-Digit PIN`;
-    pinTypeSub.textContent = `Numeric ${len}-digit unlock code`;
-    newPinLabel.textContent = `New PIN (${len} digits)`;
-    confirmPinLabel.textContent = `Confirm PIN (${len} digits)`;
-    pinInput.maxLength = len;
-    confirmInput.maxLength = len;
-    pinInput.placeholder = `Enter ${len} digits`;
-    confirmInput.placeholder = `Re-enter ${len} digits`;
-    toggleLenBtn.textContent = len === 4 ? "Use 6-Digit PIN" : "Use 4-Digit PIN";
   }
 
   function renderPicker(livePt = null) {
@@ -725,78 +691,27 @@ function initChangePassword() {
   pickerSvg.addEventListener("pointerup", endPickerDrag);
   pickerSvg.addEventListener("pointercancel", endPickerDrag);
 
-  function setModeUi(m) {
-    selectedMode = m;
-    pinOpt.classList.toggle("active", m === "pin");
-    patOpt.classList.toggle("active", m === "pattern");
-    pinBox.style.display = m === "pin" ? "block" : "none";
-    patBox.style.display = m === "pattern" ? "block" : "none";
-    feedback.textContent = "";
-    syncPinLengthUi();
-    if (m === "pattern") renderPicker(null);
-  }
-
-  setModeUi(state.mode);
-
-  toggleLenBtn.addEventListener("click", () => {
-    state.pinLength = state.pinLength === 4 ? 6 : 4;
-    if (state.targetPin.length !== state.pinLength) {
-      state.targetPin = state.pinLength === 6 ? "042900" : "0429";
-    }
-    pinInput.value = "";
-    confirmInput.value = "";
-    saveConfig();
-    syncPinLengthUi();
-    renderPinDots();
-    feedback.style.color = "#2563eb";
-    feedback.textContent = `Switched to ${state.pinLength}-digit PIN.`;
-  });
-
-  pinOpt.addEventListener("click", () => setModeUi("pin"));
-  patOpt.addEventListener("click", () => {
-    picked = [];
-    setModeUi("pattern");
-  });
-
   document.getElementById("clear-picker-btn").addEventListener("click", () => {
     picked = [];
+    feedback.textContent = "";
     renderPicker(null);
   });
 
-  document.getElementById("save-credential-btn").addEventListener("click", () => {
-    if (selectedMode === "pin") {
-      const len = state.pinLength;
-      const p1 = pinInput.value.trim();
-      const p2 = confirmInput.value.trim();
-      const re = new RegExp(`^\\d{${len}}$`);
-      if (!re.test(p1)) {
-        feedback.style.color = "#dc2626";
-        feedback.textContent = `PIN must be exactly ${len} digits.`;
-        return;
-      }
-      if (p1 !== p2) {
-        feedback.style.color = "#dc2626";
-        feedback.textContent = "PINs do not match.";
-        return;
-      }
-      state.targetPin = p1;
-      state.mode = "pin";
-      pinInput.value = "";
-      confirmInput.value = "";
-    } else {
-      if (picked.length < 4) {
-        feedback.style.color = "#dc2626";
-        feedback.textContent = "Drag across at least 4 nodes.";
-        return;
-      }
-      state.targetPattern = [...picked];
-      state.mode = "pattern";
+  document.getElementById("save-pattern-btn").addEventListener("click", () => {
+    if (picked.length < 4) {
+      feedback.style.color = "#dc2626";
+      feedback.textContent = "Connect at least 4 nodes.";
+      return;
     }
+    state.mode = "pattern";
+    state.targetPattern = [...picked];
     saveConfig();
     applyActiveAuthMode();
     feedback.style.color = "#16a34a";
-    feedback.textContent = "Screen lock updated.";
+    feedback.textContent = "Pattern lock saved.";
   });
+
+  renderPicker(null);
 }
 
 function renderAboutPhone() {
@@ -825,20 +740,27 @@ function renderAboutPhone() {
     .join("");
 }
 
-// Swipe up on initial clock view to reveal PIN / Pattern
+// Swipe up on initial clock view (clean delta tracking + tap fallback)
 const clockStageEl = document.getElementById("lock-clock-stage");
 let swipeStartY = null;
+let swipedThisTouch = false;
+
 clockStageEl.addEventListener("pointerdown", (e) => {
   swipeStartY = e.clientY;
+  swipedThisTouch = false;
 });
-clockStageEl.addEventListener("pointerup", (e) => {
-  if (swipeStartY !== null && swipeStartY - e.clientY > 40) {
+clockStageEl.addEventListener("pointermove", (e) => {
+  if (swipeStartY !== null && !swipedThisTouch && swipeStartY - e.clientY > 42) {
+    swipedThisTouch = true;
+    swipeStartY = null;
     setLockStage("auth");
   }
+});
+clockStageEl.addEventListener("pointerup", () => {
   swipeStartY = null;
 });
-clockStageEl.addEventListener("click", () => {
-  setLockStage("auth");
+clockStageEl.addEventListener("pointercancel", () => {
+  swipeStartY = null;
 });
 
 document.querySelectorAll("#keypad .key[data-digit]").forEach((btn) => {
@@ -868,43 +790,82 @@ document.querySelectorAll(".app-tile[data-app]").forEach((tile) => {
   tile.addEventListener("click", () => showToast(`${tile.dataset.app} is unavailable`));
 });
 
-document.getElementById("open-settings-tile").addEventListener("click", () => {
-  showScreen("settings-screen");
-});
-
-document.getElementById("open-about-shortcut-tile").addEventListener("click", () => {
-  showScreen("about-phone-screen");
-});
-
-document.getElementById("home-lock-tile").addEventListener("click", () => {
-  lockDevice();
-});
+document.getElementById("open-settings-tile").addEventListener("click", () => showScreen("settings-screen"));
+document.getElementById("open-about-shortcut-tile").addEventListener("click", () => showScreen("about-phone-screen"));
+document.getElementById("home-lock-tile").addEventListener("click", () => lockDevice());
 
 document.querySelectorAll(".disabled-row").forEach((row) => {
   row.addEventListener("click", () => showToast(`${row.dataset.row} is managed by system`));
 });
 
-document.getElementById("toggle-lockout-timer-row").addEventListener("click", () => {
-  setTimerEnabled(!state.timerEnabled);
-  showToast(state.timerEnabled ? "Lockout timer enabled" : "Lockout timer disabled");
+document.getElementById("open-pin4-row").addEventListener("click", () => {
+  document.getElementById("pin4-feedback").textContent = "";
+  showScreen("pin4-screen");
+});
+document.getElementById("open-pin6-row").addEventListener("click", () => {
+  document.getElementById("pin6-feedback").textContent = "";
+  showScreen("pin6-screen");
+});
+document.getElementById("open-pattern-row").addEventListener("click", () => {
+  document.getElementById("pattern-feedback").textContent = "";
+  showScreen("pattern-screen");
+});
+document.getElementById("open-about-phone-row").addEventListener("click", () => showScreen("about-phone-screen"));
+
+document.getElementById("save-pin4-btn").addEventListener("click", () => {
+  const p1 = document.getElementById("pin4-input").value.trim();
+  const p2 = document.getElementById("pin4-confirm").value.trim();
+  const fb = document.getElementById("pin4-feedback");
+  if (!/^\d{4}$/.test(p1)) {
+    fb.style.color = "#dc2626";
+    fb.textContent = "PIN must be exactly 4 digits.";
+    return;
+  }
+  if (p1 !== p2) {
+    fb.style.color = "#dc2626";
+    fb.textContent = "PINs do not match.";
+    return;
+  }
+  state.mode = "pin";
+  state.pinLength = 4;
+  state.targetPin = p1;
+  document.getElementById("pin4-input").value = "";
+  document.getElementById("pin4-confirm").value = "";
+  saveConfig();
+  applyActiveAuthMode();
+  fb.style.color = "#16a34a";
+  fb.textContent = "4-digit PIN saved.";
 });
 
-document.getElementById("open-change-password-row").addEventListener("click", () => {
-  showScreen("change-password-screen");
+document.getElementById("save-pin6-btn").addEventListener("click", () => {
+  const p1 = document.getElementById("pin6-input").value.trim();
+  const p2 = document.getElementById("pin6-confirm").value.trim();
+  const fb = document.getElementById("pin6-feedback");
+  if (!/^\d{6}$/.test(p1)) {
+    fb.style.color = "#dc2626";
+    fb.textContent = "PIN must be exactly 6 digits.";
+    return;
+  }
+  if (p1 !== p2) {
+    fb.style.color = "#dc2626";
+    fb.textContent = "PINs do not match.";
+    return;
+  }
+  state.mode = "pin";
+  state.pinLength = 6;
+  state.targetPin = p1;
+  document.getElementById("pin6-input").value = "";
+  document.getElementById("pin6-confirm").value = "";
+  saveConfig();
+  applyActiveAuthMode();
+  fb.style.color = "#16a34a";
+  fb.textContent = "6-digit PIN saved.";
 });
 
-document.getElementById("open-about-phone-row").addEventListener("click", () => {
-  showScreen("about-phone-screen");
-});
-
-document.getElementById("settings-back-btn").addEventListener("click", () => {
-  showScreen("home-screen", false);
-});
-
-document.getElementById("changepw-back-btn").addEventListener("click", () => {
-  showScreen("settings-screen", false);
-});
-
+document.getElementById("settings-back-btn").addEventListener("click", () => showScreen("home-screen", false));
+document.getElementById("pin4-back-btn").addEventListener("click", () => showScreen("settings-screen", false));
+document.getElementById("pin6-back-btn").addEventListener("click", () => showScreen("settings-screen", false));
+document.getElementById("pattern-back-btn").addEventListener("click", () => showScreen("settings-screen", false));
 document.getElementById("about-back-btn").addEventListener("click", () => {
   if (state.navHistory.length > 0) {
     const prev = state.navHistory.pop();
@@ -946,8 +907,8 @@ window.setTimerEnabled = setTimerEnabled;
 loadSavedConfig();
 buildAnalogTicks();
 buildLockPatternSvg();
-initChangePassword();
-updateLockSubtitle();
+initPatternPicker();
+updateLockSubtitles();
 updateClocks();
 setInterval(updateClocks, 1000);
 applyActiveAuthMode();
@@ -956,9 +917,6 @@ syncNativeStatus();
 
 document.querySelectorAll(".nav-btn, .back-arrow-btn").forEach((btn) => {
   btn.addEventListener("click", () => btn.blur());
-});
-
-document.querySelectorAll(".nav-btn, .back-arrow-btn").forEach((btn) => {
   btn.addEventListener("pointerdown", () => {
     btn.classList.add("pressing");
     const rect = btn.getBoundingClientRect();
@@ -972,7 +930,6 @@ document.querySelectorAll(".nav-btn, .back-arrow-btn").forEach((btn) => {
     btn.appendChild(ripple);
     setTimeout(() => ripple.remove(), 400);
   });
-
   const release = () => {
     btn.classList.remove("pressing");
     btn.blur();

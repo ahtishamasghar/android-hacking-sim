@@ -63,56 +63,63 @@
           <div id="lock-clock">12:12</div>
           <div id="lock-date">Sunday, Dec 20</div>
         </div>
-        <div class="swipe-up-hint">Swipe up to unlock</div>
+        <div class="swipe-up-cue">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15" />
+          </svg>
+          <span>Swipe up to unlock</span>
+        </div>
       </div>
 
       <div id="lock-auth-stage" class="hidden">
-        <div id="lock-status-msg">Enter PIN</div>
+        <div class="auth-center-wrap">
+          <div id="lock-status-msg">Enter PIN</div>
 
-        <!-- PIN View -->
-        <div id="pin-container" class="auth-mode active">
-          <div id="pin-dots">
-            <span class="dot"></span>
-            <span class="dot"></span>
-            <span class="dot"></span>
-            <span class="dot"></span>
+          <!-- PIN View -->
+          <div id="pin-container" class="auth-mode active">
+            <div id="pin-dots">
+              <span class="dot"></span>
+              <span class="dot"></span>
+              <span class="dot"></span>
+              <span class="dot"></span>
+            </div>
+            <div id="keypad">
+              <button class="key" data-digit="1">1</button>
+              <button class="key" data-digit="2">2</button>
+              <button class="key" data-digit="3">3</button>
+              <button class="key" data-digit="4">4</button>
+              <button class="key" data-digit="5">5</button>
+              <button class="key" data-digit="6">6</button>
+              <button class="key" data-digit="7">7</button>
+              <button class="key" data-digit="8">8</button>
+              <button class="key" data-digit="9">9</button>
+              <button type="button" class="key aux-key" id="emergency-btn">Emergency</button>
+              <button class="key" data-digit="0">0</button>
+              <button type="button" class="key aux-key" id="pin-right-btn">Back</button>
+            </div>
           </div>
-          <div id="keypad">
-            <button class="key" data-digit="1">1</button>
-            <button class="key" data-digit="2">2</button>
-            <button class="key" data-digit="3">3</button>
-            <button class="key" data-digit="4">4</button>
-            <button class="key" data-digit="5">5</button>
-            <button class="key" data-digit="6">6</button>
-            <button class="key" data-digit="7">7</button>
-            <button class="key" data-digit="8">8</button>
-            <button class="key" data-digit="9">9</button>
-            <button type="button" class="key aux-key" id="emergency-btn">Emergency</button>
-            <button class="key" data-digit="0">0</button>
-            <button type="button" class="key aux-key" id="pin-right-btn">Back</button>
-          </div>
-        </div>
 
-        <!-- 3x3 Pattern View (No Clear button on lock screen) -->
-        <div id="pattern-container" class="auth-mode">
-          <svg id="pattern-svg" viewBox="0 0 300 300" touch-action="none">
-            <polyline id="pattern-line" points="" />
-            <g id="pattern-nodes"></g>
-          </svg>
+          <!-- 3x3 Pattern View (No Clear button on lock screen) -->
+          <div id="pattern-container" class="auth-mode">
+            <svg id="pattern-svg" viewBox="0 0 300 300" touch-action="none">
+              <polyline id="pattern-line" points="" />
+              <g id="pattern-nodes"></g>
+            </svg>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- HOME LAUNCHER SCREEN -->
     <section id="home-screen" class="screen">
-      <!-- Analog Clock Widget -->
+      <!-- Analog Clock Widget (CSS transform rotation) -->
       <div class="home-clock-widget">
         <svg id="analog-clock-svg" viewBox="0 0 140 140" aria-label="Analog clock">
           <circle cx="70" cy="70" r="64" class="analog-dial" />
           <g id="analog-ticks"></g>
-          <line id="analog-hour" x1="70" y1="70" x2="70" y2="42" class="analog-hour" />
-          <line id="analog-minute" x1="70" y1="70" x2="70" y2="26" class="analog-minute" />
-          <line id="analog-second" x1="70" y1="76" x2="70" y2="20" class="analog-second" />
+          <line id="analog-hour" x1="70" y1="70" x2="70" y2="40" class="analog-hand analog-hour" />
+          <line id="analog-minute" x1="70" y1="70" x2="70" y2="26" class="analog-hand analog-minute" />
+          <line id="analog-second" x1="70" y1="80" x2="70" y2="20" class="analog-hand analog-second" />
           <circle cx="70" cy="70" r="4.5" class="analog-center" />
         </svg>
         <div id="home-date">Sunday, Dec 20</div>
@@ -265,7 +272,7 @@
       <div id="toast-banner" class="toast"></div>
     </section>
 
-    <!-- SETTINGS SCREEN -->
+    <!-- SETTINGS SCREEN (Separate options for 4-digit PIN, 6-digit PIN, Pattern; NO lockout timer toggle) -->
     <section id="settings-screen" class="screen sub-screen light-surface">
       <div class="top-app-bar light-bar">
         <button id="settings-back-btn" class="back-arrow-btn" aria-label="Back to Home">
@@ -277,6 +284,59 @@
         <h2>Settings</h2>
       </div>
       <div class="settings-scroll">
+        <div class="section-caption">Screen Lock</div>
+        <div class="settings-card">
+          <div class="settings-item" id="open-pin4-row">
+            <span class="row-icon green-tint">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+            </span>
+            <div class="row-text">
+              <strong>4-Digit PIN</strong>
+              <span id="sub-pin4">Default: 0429</span>
+            </div>
+            <span class="row-chevron">›</span>
+          </div>
+
+          <div class="settings-item" id="open-pin6-row">
+            <span class="row-icon blue-tint">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+            </span>
+            <div class="row-text">
+              <strong>6-Digit PIN</strong>
+              <span id="sub-pin6">Configure 6-digit unlock code</span>
+            </div>
+            <span class="row-chevron">›</span>
+          </div>
+
+          <div class="settings-item" id="open-pattern-row">
+            <span class="row-icon indigo-tint">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#4338ca" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="6" cy="6" r="1.5" />
+                <circle cx="12" cy="6" r="1.5" />
+                <circle cx="18" cy="6" r="1.5" />
+                <circle cx="6" cy="12" r="1.5" />
+                <circle cx="12" cy="12" r="1.5" />
+                <circle cx="18" cy="12" r="1.5" />
+                <circle cx="6" cy="18" r="1.5" />
+                <circle cx="12" cy="18" r="1.5" />
+                <circle cx="18" cy="18" r="1.5" />
+              </svg>
+            </span>
+            <div class="row-text">
+              <strong>Pattern Lock</strong>
+              <span id="sub-pattern">3×3 connected pattern</span>
+            </div>
+            <span class="row-chevron">›</span>
+          </div>
+        </div>
+
+        <div class="section-caption">System</div>
         <div class="settings-card">
           <div class="settings-item disabled-row" data-row="Network & internet">
             <span class="row-icon blue-tint">
@@ -292,34 +352,7 @@
               <span>Mobile, Wi-Fi, hotspot</span>
             </div>
           </div>
-          <div class="settings-item disabled-row" data-row="Connected devices">
-            <span class="row-icon teal-tint">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="m7 7 10 10-5 5V2l5 5L7 17" />
-              </svg>
-            </span>
-            <div class="row-text">
-              <strong>Connected devices</strong>
-              <span>Bluetooth, pairing</span>
-            </div>
-          </div>
-        </div>
 
-        <div class="settings-card">
-          <div class="settings-item disabled-row" data-row="Apps">
-            <span class="row-icon indigo-tint">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#4338ca" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="3" width="7" height="7" rx="1.5" />
-                <rect x="14" y="3" width="7" height="7" rx="1.5" />
-                <rect x="3" y="14" width="7" height="7" rx="1.5" />
-                <rect x="14" y="14" width="7" height="7" rx="1.5" />
-              </svg>
-            </span>
-            <div class="row-text">
-              <strong>Apps</strong>
-              <span>Assistant, recent apps, default apps</span>
-            </div>
-          </div>
           <div class="settings-item disabled-row" data-row="Display">
             <span class="row-icon amber-tint">
               <svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -332,47 +365,7 @@
               <span>Light theme, brightness, font size</span>
             </div>
           </div>
-          <div class="settings-item" id="open-change-password-row">
-            <span class="row-icon green-tint">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="11" width="18" height="11" rx="2" />
-                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-              </svg>
-            </span>
-            <div class="row-text">
-              <strong>Change Password</strong>
-              <span id="current-lock-subtitle">Current: 4-digit PIN</span>
-            </div>
-            <span class="row-chevron">›</span>
-          </div>
-          <div class="settings-item" id="toggle-lockout-timer-row">
-            <span class="row-icon amber-tint">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="9" />
-                <polyline points="12 7 12 12 15 14" />
-              </svg>
-            </span>
-            <div class="row-text">
-              <strong>Lockout Timer (5 Wrong Tries)</strong>
-              <span id="timer-status-subtitle">Enabled (15s → 30s → 60s → 120s)</span>
-            </div>
-            <span class="row-chevron">›</span>
-          </div>
-        </div>
 
-        <div class="settings-card">
-          <div class="settings-item disabled-row" data-row="Sound & vibration">
-            <span class="row-icon rose-tint">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#be123c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-              </svg>
-            </span>
-            <div class="row-text">
-              <strong>Sound &amp; vibration</strong>
-              <span>Volume, haptics, Do Not Disturb</span>
-            </div>
-          </div>
           <div class="settings-item disabled-row" data-row="Battery">
             <span class="row-icon slate-tint">
               <svg viewBox="0 0 24 24" fill="none" stroke="#334155" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -386,6 +379,7 @@
               <span>92% — About 14 hr left</span>
             </div>
           </div>
+
           <div class="settings-item" id="open-about-phone-row">
             <span class="row-icon purple-tint">
               <svg viewBox="0 0 24 24" fill="none" stroke="#7e22ce" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -396,7 +390,7 @@
             </span>
             <div class="row-text">
               <strong>About phone</strong>
-              <span>Device name, Android version, IP address</span>
+              <span>Device name, developers &amp; security info</span>
             </div>
             <span class="row-chevron">›</span>
           </div>
@@ -404,67 +398,81 @@
       </div>
     </section>
 
-    <!-- CHANGE PASSWORD SCREEN -->
-    <section id="change-password-screen" class="screen sub-screen light-surface">
+    <!-- DEDICATED 4-DIGIT PIN SCREEN -->
+    <section id="pin4-screen" class="screen sub-screen light-surface">
       <div class="top-app-bar light-bar">
-        <button id="changepw-back-btn" class="back-arrow-btn" aria-label="Back to Settings">
+        <button id="pin4-back-btn" class="back-arrow-btn" aria-label="Back to Settings">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <line x1="19" y1="12" x2="5" y2="12" />
             <polyline points="12 19 5 12 12 5" />
           </svg>
         </button>
-        <h2>Change Password</h2>
+        <h2>4-Digit PIN</h2>
       </div>
       <div class="settings-scroll">
-        <div class="section-caption">Screen lock type</div>
-        <div class="settings-card">
-          <div class="radio-option active" id="type-pin-btn" role="button" tabindex="0">
-            <div class="row-text">
-              <strong id="pin-type-title">4-Digit PIN</strong>
-              <span id="pin-type-sub">Numeric 4-digit unlock code</span>
-            </div>
-            <span class="radio-dot"></span>
-          </div>
-          <div class="radio-option" id="type-pattern-btn" role="button" tabindex="0">
-            <div class="row-text">
-              <strong>3×3 Pattern</strong>
-              <span>Drag across at least 4 connected nodes</span>
-            </div>
-            <span class="radio-dot"></span>
-          </div>
-        </div>
-
         <div class="settings-card form-card">
-          <div class="row-actions-inline">
-            <button type="button" id="toggle-pin-length-btn" class="secondary-chip-btn">Use 6-Digit PIN</button>
-          </div>
-
-          <div id="new-pin-box">
-            <label for="new-pin-input" id="new-pin-label" class="field-label">New PIN (4 digits)</label>
-            <input id="new-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="Enter 4 digits" />
-            <label for="confirm-pin-input" id="confirm-pin-label" class="field-label" style="margin-top:12px;">Confirm PIN</label>
-            <input id="confirm-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="Re-enter 4 digits" />
-          </div>
-
-          <div id="new-pattern-box" style="display:none;">
-            <label class="field-label">Drag across nodes to set pattern</label>
-            <div class="mini-grid-wrap">
-              <svg id="picker-pattern-svg" viewBox="0 0 240 240" touch-action="none">
-                <polyline id="picker-pattern-line" points="" />
-                <g id="picker-pattern-nodes"></g>
-              </svg>
-              <button type="button" id="clear-picker-btn" class="text-btn">Clear pattern</button>
-            </div>
-            <div id="pattern-preview-label" class="pattern-preview">Selected: —</div>
-          </div>
-
-          <button id="save-credential-btn" class="primary-btn">Save changes</button>
-          <div id="save-feedback" class="feedback-msg"></div>
+          <label for="pin4-input" class="field-label">New 4-digit PIN</label>
+          <input id="pin4-input" type="password" inputmode="numeric" maxlength="4" placeholder="Enter 4 digits" />
+          <label for="pin4-confirm" class="field-label">Confirm 4-digit PIN</label>
+          <input id="pin4-confirm" type="password" inputmode="numeric" maxlength="4" placeholder="Re-enter 4 digits" />
+          <button id="save-pin4-btn" class="primary-btn">Save 4-Digit PIN</button>
+          <div id="pin4-feedback" class="feedback-msg"></div>
         </div>
       </div>
     </section>
 
-    <!-- ABOUT PHONE SCREEN -->
+    <!-- DEDICATED 6-DIGIT PIN SCREEN -->
+    <section id="pin6-screen" class="screen sub-screen light-surface">
+      <div class="top-app-bar light-bar">
+        <button id="pin6-back-btn" class="back-arrow-btn" aria-label="Back to Settings">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12" />
+            <polyline points="12 19 5 12 12 5" />
+          </svg>
+        </button>
+        <h2>6-Digit PIN</h2>
+      </div>
+      <div class="settings-scroll">
+        <div class="settings-card form-card">
+          <label for="pin6-input" class="field-label">New 6-digit PIN</label>
+          <input id="pin6-input" type="password" inputmode="numeric" maxlength="6" placeholder="Enter 6 digits" />
+          <label for="pin6-confirm" class="field-label">Confirm 6-digit PIN</label>
+          <input id="pin6-confirm" type="password" inputmode="numeric" maxlength="6" placeholder="Re-enter 6 digits" />
+          <button id="save-pin6-btn" class="primary-btn">Save 6-Digit PIN</button>
+          <div id="pin6-feedback" class="feedback-msg"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DEDICATED PATTERN LOCK SCREEN (NO PIN CONTROLS) -->
+    <section id="pattern-screen" class="screen sub-screen light-surface">
+      <div class="top-app-bar light-bar">
+        <button id="pattern-back-btn" class="back-arrow-btn" aria-label="Back to Settings">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12" />
+            <polyline points="12 19 5 12 12 5" />
+          </svg>
+        </button>
+        <h2>Pattern Lock</h2>
+      </div>
+      <div class="settings-scroll">
+        <div class="settings-card form-card">
+          <label class="field-label">Draw a pattern connecting at least 4 nodes</label>
+          <div class="mini-grid-wrap">
+            <svg id="picker-pattern-svg" viewBox="0 0 240 240" touch-action="none">
+              <polyline id="picker-pattern-line" points="" />
+              <g id="picker-pattern-nodes"></g>
+            </svg>
+            <button type="button" id="clear-picker-btn" class="text-btn">Clear pattern</button>
+          </div>
+          <div id="pattern-preview-label" class="pattern-preview">Selected: —</div>
+          <button id="save-pattern-btn" class="primary-btn">Save Pattern</button>
+          <div id="pattern-feedback" class="feedback-msg"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABOUT SCREEN (Scrollable, professional developer attribution & Learn More) -->
     <section id="about-phone-screen" class="screen sub-screen light-surface">
       <div class="top-app-bar light-bar">
         <button id="about-back-btn" class="back-arrow-btn" aria-label="Back">
@@ -475,29 +483,49 @@
         </button>
         <h2>About</h2>
       </div>
-      <div class="settings-scroll">
-        <div class="settings-card">
-          <div class="info-row">
-            <span class="label">Creators</span>
-            <span class="value">Ahtisham Asghar and Abubakar Siddique</span>
+      <div class="settings-scroll about-scroll">
+        <div class="about-hero-card">
+          <div class="about-hero-badge">Vulnerable Android Build</div>
+          <h3>Developed By</h3>
+          <div class="dev-grid">
+            <div class="dev-chip">
+              <span class="dev-avatar">AA</span>
+              <div>
+                <strong>Ahtisham Asghar</strong>
+                <span>Developer</span>
+              </div>
+            </div>
+            <div class="dev-chip">
+              <span class="dev-avatar">AS</span>
+              <div>
+                <strong>Abubakar Siddique</strong>
+                <span>Developer</span>
+              </div>
+            </div>
           </div>
-          <div class="info-row">
-            <span class="label">Version Overview</span>
-            <span class="value">This vulnerable Android version was built by Ahtisham Asghar and Abubakar Siddique to analyze authentication weaknesses and brute-force attack surfaces.</span>
-          </div>
+          <p class="about-lead">This vulnerable Android version was developed by Ahtisham Asghar and Abubakar Siddique to demonstrate mobile lock-screen weaknesses and brute-force attack behavior.</p>
         </div>
 
+        <div class="section-caption">Device &amp; Network</div>
         <div class="settings-card" id="about-details"></div>
 
+        <div class="section-caption">Learn More</div>
         <div class="settings-card">
-          <div class="info-row">
-            <span class="label">Learn More — Brute-Force Vulnerabilities</span>
-            <div class="learn-more-list">
-              <p><strong>1. Missing Rate Limiting &amp; Escalating Lockouts:</strong> When repeated authentication attempts are not throttled or locked out after consecutive failures, automated scripts can test candidates rapidly.</p>
-              <p><strong>2. Compact Keyspace &amp; Human Predictability:</strong> Short numeric PINs (10,000 for 4-digit; 1,000,000 for 6-digit) and 3×3 swipe patterns drawn with predictable corners, edges, or straight lines narrow the search space.</p>
-              <p><strong>3. Unauthenticated Local Network Control:</strong> Exposing remote action endpoints over a local Wi-Fi network without authentication or transport protection lets reachable clients trigger actions externally.</p>
-              <p><strong>4. Software-Only Enforcement:</strong> Relying on application-level validation rather than hardware-backed throttling leaves guess rate control vulnerable to automation and bypass.</p>
-            </div>
+          <div class="learn-card-item">
+            <strong>Missing Rate Limiting &amp; Lockout Controls</strong>
+            <p>Without strict attempt throttling or escalating lockouts after consecutive wrong entries, automated tools can cycle through PIN and pattern guesses at high speed.</p>
+          </div>
+          <div class="learn-card-item">
+            <strong>Compact Keyspace &amp; Predictable Patterns</strong>
+            <p>A 4-digit PIN contains only 10,000 combinations (1,000,000 for 6-digit), and 3×3 swipe patterns are frequently biased toward corners, edges, and straight collinear paths.</p>
+          </div>
+          <div class="learn-card-item">
+            <strong>Unauthenticated Local Network Control</strong>
+            <p>Exposing remote control endpoints over local Wi-Fi without authentication, tokens, or transport encryption allows reachable clients on the same network to send commands directly.</p>
+          </div>
+          <div class="learn-card-item">
+            <strong>Software-Only Enforcement</strong>
+            <p>Enforcing attempt limits purely in application logic instead of hardware-backed security modules leaves authentication flows vulnerable to rapid automated testing and bypass.</p>
           </div>
         </div>
       </div>

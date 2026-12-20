@@ -58,16 +58,16 @@ def main() -> None:
 
     sub = parser.add_subparsers(dest="command", required=True)
 
-    start_p = sub.add_parser("start", help="Start brute-force simulation")
+    start_p = sub.add_parser("start", help="Start brute-force run")
     start_p.add_argument("--delay", type=int, default=30, help="Delay between attempts in ms (default: 30)")
     start_p.add_argument("--watch", action="store_true", help="Stream live /status while running")
 
-    sub.add_parser("stop", help="Stop active simulation")
+    sub.add_parser("stop", help="Stop active run")
     sub.add_parser("lock", help="Lock the device screen")
     sub.add_parser("no-timer", help="Disable 5-attempt lockout timer")
     sub.add_parser("yes-timer", help="Enable 5-attempt lockout timer")
 
-    status_p = sub.add_parser("status", help="Query current lock/simulation status")
+    status_p = sub.add_parser("status", help="Query current lock/run status")
     status_p.add_argument("--watch", action="store_true", help="Continuously poll /status")
     status_p.add_argument("--interval", type=float, default=0.25, help="Poll interval in seconds")
 
