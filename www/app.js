@@ -330,7 +330,7 @@ function verifyPattern(candidateArr) {
 function unlockDevice() {
   stopAttack();
   state.locked = false;
-  state.lockStage = "clock";
+  state.lockStage = "auth";
   state.enteredPin = "";
   state.enteredPattern = [];
   state.navHistory = [];
@@ -345,14 +345,14 @@ function unlockDevice() {
 function lockDevice() {
   stopAttack();
   state.locked = true;
-  state.lockStage = "clock";
+  state.lockStage = "auth";
   state.enteredPin = "";
   state.enteredPattern = [];
   state.navHistory = [];
   const clockStage = document.getElementById("lock-clock-stage");
   const authStage = document.getElementById("lock-auth-stage");
   if (clockStage) clockStage.classList.remove("hidden");
-  if (authStage) authStage.classList.add("hidden");
+  if (authStage) authStage.classList.remove("hidden");
   const navBar = document.getElementById("nav-bar");
   if (navBar) navBar.classList.add("hidden");
   document.querySelectorAll(".screen").forEach((el) => {
@@ -629,75 +629,6 @@ function renderAboutPhone() {
     .join("");
 }
 
-// Swipe up on initial clock view (combined pointer + touch events)
-const clockStageEl = document.getElementById("lock-clock-stage");
-let swipeStartY = null;
-let activePointerId = null;
-let swipedThisGesture = false;
-
-function triggerClockSwipeUp() {
-  if (swipedThisGesture) return;
-  if (!state.locked || state.lockStage !== "clock") return;
-  swipedThisGesture = true;
-  swipeStartY = null;
-  activePointerId = null;
-  setLockStage("auth");
-}
-
-if (clockStageEl) {
-  clockStageEl.addEventListener("pointerdown", (e) => {
-    if (!state.locked || state.lockStage !== "clock") return;
-    activePointerId = e.pointerId;
-    swipeStartY = e.clientY;
-    swipedThisGesture = false;
-    try { clockStageEl.setPointerCapture(e.pointerId); } catch (_) {}
-  }, { passive: true });
-
-  clockStageEl.addEventListener("pointermove", (e) => {
-    if (activePointerId !== e.pointerId || swipeStartY === null || swipedThisGesture) return;
-    const dy = swipeStartY - e.clientY;
-    if (dy > 28) {
-      e.preventDefault();
-      try { clockStageEl.releasePointerCapture(e.pointerId); } catch (_) {}
-      triggerClockSwipeUp();
-    }
-  }, { passive: false });
-
-  function resetPointerSwipe(e) {
-    if (activePointerId !== e.pointerId) return;
-    try { clockStageEl.releasePointerCapture(e.pointerId); } catch (_) {}
-    activePointerId = null;
-    swipeStartY = null;
-  }
-
-  clockStageEl.addEventListener("pointerup", resetPointerSwipe, { passive: true });
-  clockStageEl.addEventListener("pointercancel", resetPointerSwipe, { passive: true });
-
-  clockStageEl.addEventListener("touchstart", (e) => {
-    if (!state.locked || state.lockStage !== "clock") return;
-    if (!e.touches || e.touches.length === 0) return;
-    swipeStartY = e.touches[0].clientY;
-    swipedThisGesture = false;
-  }, { passive: true });
-
-  clockStageEl.addEventListener("touchmove", (e) => {
-    if (swipeStartY === null || swipedThisGesture) return;
-    if (!e.touches || e.touches.length === 0) return;
-    const dy = swipeStartY - e.touches[0].clientY;
-    if (dy > 28) {
-      e.preventDefault();
-      triggerClockSwipeUp();
-    }
-  }, { passive: false });
-
-  function resetTouchSwipe() {
-    swipeStartY = null;
-  }
-
-  clockStageEl.addEventListener("touchend", resetTouchSwipe, { passive: true });
-  clockStageEl.addEventListener("touchcancel", resetTouchSwipe, { passive: true });
-}
-
 document.querySelectorAll("#keypad .key[data-digit]").forEach((btn) => {
   btn.addEventListener("click", () => pressDigit(btn.dataset.digit));
 });
@@ -712,7 +643,7 @@ document.getElementById("pin-right-btn").addEventListener("click", () => {
     state.enteredPin = state.enteredPin.slice(0, -1);
     renderPinDots();
   } else {
-    setLockStage("clock");
+    setLockStage("auth");
   }
 });
 
@@ -819,7 +750,7 @@ document.getElementById("nav-home").addEventListener("click", () => {
 
 document.getElementById("nav-back").addEventListener("click", () => {
   if (state.locked && state.lockStage === "auth") {
-    setLockStage("clock");
+    setLockStage("auth");
     return;
   }
   if (!state.locked && state.navHistory.length > 0) {

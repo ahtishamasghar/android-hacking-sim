@@ -40,7 +40,7 @@ class MainActivity : Activity() {
     }
 
     private fun triggerImmediateLock() {
-        latestStatusJson = """{"locked":true,"lockStage":"clock","screen":"lock-screen","attackRunning":false}"""
+        latestStatusJson = """{"locked":true,"lockStage":"auth","screen":"lock-screen","attackRunning":false}"""
         if (::webView.isInitialized) {
             webView.post {
                 webView.evaluateJavascript("if (window.lockDevice) { window.lockDevice(); }", null)

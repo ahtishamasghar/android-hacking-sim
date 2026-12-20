@@ -1001,3 +1001,24 @@ input[type="password"]:focus {
     opacity: 0;
   }
 }
+
+#lock-screen {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+#lock-clock-stage,
+#lock-auth-stage {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  touch-action: auto;
+  pointer-events: auto;
+}
+
+.swipe-up-cue {
+  display: none !important;
+}
