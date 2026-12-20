@@ -1022,3 +1022,7 @@ input[type="password"]:focus {
 .swipe-up-cue {
   display: none !important;
 }
+.hidden {
+  display: none !important;
+  pointer-events: none !important;
+}

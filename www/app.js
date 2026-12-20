@@ -804,3 +804,24 @@ document.querySelectorAll(".nav-btn, .back-arrow-btn").forEach((btn) => {
   btn.addEventListener("pointercancel", release);
   btn.addEventListener("pointerleave", release);
 });
+
+
+document.querySelectorAll("#keypad .key[data-digit]").forEach((btn) => {
+  btn.addEventListener("click", (e) => {
+    e.preventDefault();
+    if (!state.locked) return;
+    state.mode = "pin";
+    if (isTimerBlocked()) {
+      const msgEl = document.getElementById("lock-status-msg");
+      if (msgEl) msgEl.textContent = `Too many attempts (${getRemainingLockoutSec()}s)`;
+      return;
+    }
+    const digit = btn.getAttribute("data-digit");
+    if (!digit || state.enteredPin.length >= state.pinLength) return;
+    state.enteredPin += digit;
+    renderPinDots();
+    if (state.enteredPin.length === state.pinLength) {
+      verifyPin();
+    }
+  });
+});
