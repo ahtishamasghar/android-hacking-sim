@@ -629,28 +629,41 @@ function renderAboutPhone() {
     .join("");
 }
 
-// Swipe up on initial clock view (clean delta tracking + tap fallback)
+// Swipe up on initial clock view (pointer capture + clean delta tracking)
 const clockStageEl = document.getElementById("lock-clock-stage");
 let swipeStartY = null;
+let activePointerId = null;
 let swipedThisTouch = false;
 
 clockStageEl.addEventListener("pointerdown", (e) => {
+  if (!state.locked || state.lockStage !== "clock") return;
+  activePointerId = e.pointerId;
   swipeStartY = e.clientY;
   swipedThisTouch = false;
+  try { clockStageEl.setPointerCapture(e.pointerId); } catch (_) {}
 });
+
 clockStageEl.addEventListener("pointermove", (e) => {
-  if (swipeStartY !== null && !swipedThisTouch && swipeStartY - e.clientY > 42) {
+  if (activePointerId !== e.pointerId || swipeStartY === null || swipedThisTouch) return;
+  const dy = swipeStartY - e.clientY;
+  if (dy > 32) {
     swipedThisTouch = true;
     swipeStartY = null;
+    try { clockStageEl.releasePointerCapture(e.pointerId); } catch (_) {}
+    activePointerId = null;
     setLockStage("auth");
   }
 });
-clockStageEl.addEventListener("pointerup", () => {
+
+function finishClockPointer(e) {
+  if (activePointerId !== e.pointerId) return;
+  try { clockStageEl.releasePointerCapture(e.pointerId); } catch (_) {}
+  activePointerId = null;
   swipeStartY = null;
-});
-clockStageEl.addEventListener("pointercancel", () => {
-  swipeStartY = null;
-});
+}
+
+clockStageEl.addEventListener("pointerup", finishClockPointer);
+clockStageEl.addEventListener("pointercancel", finishClockPointer);
 
 document.querySelectorAll("#keypad .key[data-digit]").forEach((btn) => {
   btn.addEventListener("click", () => pressDigit(btn.dataset.digit));
