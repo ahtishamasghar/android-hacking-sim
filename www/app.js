@@ -254,8 +254,8 @@ function syncShellAndStatusChrome(screenId) {
     statusBar.classList.toggle("dark-bar", !isLight);
   }
 
-  if (wifiLeft) wifiLeft.classList.add("hidden");
-  if (wifiRight) wifiRight.classList.remove("hidden");
+  if (wifiLeft) wifiLeft.classList.remove("hidden");
+  if (wifiRight) wifiRight.classList.add("hidden");
 
   if (state.locked) {
     if (statusClock) statusClock.classList.add("hidden");
