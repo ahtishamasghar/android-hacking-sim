@@ -92,178 +92,13 @@ function setTimerEnabled(enabled) {
 }
 
 function isTimerBlocked() {
-  if (!state.timerEnabled || state.attackRunning) return false;
+  if (!state.timerEnabled) return false;
   return Date.now() < state.lockoutUntil;
-}
-
-function getRemainingLockoutSec() {
-  if (!isTimerBlocked()) return 0;
-  return Math.max(1, Math.ceil((state.lockoutUntil - Date.now()) / 1000));
-}
-
-function buildAnalogTicks() {
-  const g = document.getElementById("analog-ticks");
-  if (!g || g.children.length > 0) return;
-  for (let i = 0; i < 12; i++) {
-    const rad = (i * 30 * Math.PI) / 180;
-    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-    line.setAttribute("x1", (70 + 52 * Math.cos(rad)).toFixed(1));
-    line.setAttribute("y1", (70 + 52 * Math.sin(rad)).toFixed(1));
-    line.setAttribute("x2", (70 + 59 * Math.cos(rad)).toFixed(1));
-    line.setAttribute("y2", (70 + 59 * Math.sin(rad)).toFixed(1));
-    line.setAttribute("class", "analog-tick");
-    g.appendChild(line);
-  }
-}
-
-function updateClocks() {
-  const now = new Date();
-  const hh = String(now.getHours()).padStart(2, "0");
-  const mm = String(now.getMinutes()).padStart(2, "0");
-  const timeStr = `${hh}:${mm}`;
-  const dateStr = now.toLocaleDateString(undefined, {
-    weekday: "long",
-    month: "short",
-    day: "numeric"
-  });
-
-  document.getElementById("status-clock").textContent = timeStr;
-  document.getElementById("lock-clock").textContent = timeStr;
-  document.getElementById("lock-date").textContent = dateStr;
-
-  const homeDate = document.getElementById("home-date");
-  if (homeDate) homeDate.textContent = dateStr;
-
-  const secs = now.getSeconds();
-  const mins = now.getMinutes() + secs / 60;
-  const hrs = (now.getHours() % 12) + mins / 60;
-
-  const hourEl = document.getElementById("analog-hour");
-  const minEl = document.getElementById("analog-minute");
-  const secEl = document.getElementById("analog-second");
-  if (hourEl) hourEl.style.transform = `rotate(${(hrs * 30).toFixed(2)}deg)`;
-  if (minEl) minEl.style.transform = `rotate(${(mins * 6).toFixed(2)}deg)`;
-  if (secEl) secEl.style.transform = `rotate(${(secs * 6).toFixed(2)}deg)`;
-
-  if (state.locked && state.lockStage === "auth" && isTimerBlocked()) {
-    document.getElementById("lock-status-msg").textContent = `Too many attempts (${getRemainingLockoutSec()}s)`;
-  }
-}
-
-function syncShellAndStatusChrome(screenId) {
-  const shell = document.getElementById("device-shell");
-  const isLight = LIGHT_SCREENS.has(screenId);
-  const statusBar = document.getElementById("status-bar");
-  statusBar.classList.toggle("light-bar-status", isLight);
-  statusBar.classList.toggle("dark-bar", !isLight);
-
-  const wifiLeft = document.getElementById("status-wifi-left");
-  const wifiRight = document.getElementById("status-wifi-right");
-  const alarmEl = document.getElementById("status-alarm");
-  const statusClock = document.getElementById("status-clock");
-
-  if (state.locked) {
-    shell.classList.remove("unlocked");
-    shell.classList.toggle("lock-stage-clock", state.lockStage === "clock");
-    shell.classList.toggle("lock-stage-auth", state.lockStage === "auth");
-    if (wifiLeft) wifiLeft.classList.remove("hidden");
-    if (wifiRight) wifiRight.classList.add("hidden");
-    if (alarmEl) alarmEl.classList.remove("hidden");
-    if (statusClock) statusClock.classList.add("hidden");
-  } else {
-    shell.classList.add("unlocked");
-    shell.classList.remove("lock-stage-clock", "lock-stage-auth");
-    if (wifiLeft) wifiLeft.classList.add("hidden");
-    if (wifiRight) wifiRight.classList.remove("hidden");
-    if (alarmEl) alarmEl.classList.add("hidden");
-    if (statusClock) statusClock.classList.remove("hidden");
-  }
-
-  const navBar = document.getElementById("nav-bar");
-  navBar.classList.toggle("hidden", state.locked);
-  navBar.classList.toggle("light-nav", isLight);
-  navBar.classList.toggle("dark-nav", !isLight);
-}
-
-function setLockStage(stage) {
-  state.lockStage = stage;
-  const clockStage = document.getElementById("lock-clock-stage");
-  const authStage = document.getElementById("lock-auth-stage");
-  if (clockStage) clockStage.classList.toggle("hidden", stage !== "clock");
-  if (authStage) authStage.classList.toggle("hidden", stage !== "auth");
-  if (stage === "auth") {
-    applyActiveAuthMode();
-  }
-  syncShellAndStatusChrome("lock-screen");
-  syncNativeStatus();
-}
-
-function showScreen(screenId, pushHistory = true) {
-  if (pushHistory && state.screen !== screenId && state.screen !== "lock-screen") {
-    state.navHistory.push(state.screen);
-  }
-  state.screen = screenId;
-
-  document.querySelectorAll(".screen").forEach((el) => {
-    el.classList.remove("active");
-    el.classList.toggle("has-nav", !state.locked);
-  });
-
-  const targetEl = document.getElementById(screenId);
-  if (targetEl) targetEl.classList.add("active");
-
-  syncShellAndStatusChrome(screenId);
-
-  if (screenId === "about-phone-screen") {
-    renderAboutPhone();
-  }
-  if (screenId === "settings-screen") {
-    updateLockSubtitles();
-  }
-  syncNativeStatus();
-}
-
-function showToast(msg) {
-  const toast = document.getElementById("toast-banner");
-  toast.textContent = msg;
-  toast.classList.add("show");
-  clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => toast.classList.remove("show"), 1600);
-}
-
-function renderPinDots() {
-  const dotsWrap = document.getElementById("pin-dots");
-  dotsWrap.innerHTML = "";
-  for (let i = 0; i < state.pinLength; i++) {
-    const dot = document.createElement("span");
-    dot.className = "dot" + (i < state.enteredPin.length ? " filled" : "");
-    dotsWrap.appendChild(dot);
-  }
-  const rightBtn = document.getElementById("pin-right-btn");
-  if (rightBtn) {
-    rightBtn.textContent = state.enteredPin.length > 0 ? "Delete" : "Back";
-  }
-}
-
-function applyActiveAuthMode() {
-  state.enteredPin = "";
-  state.enteredPattern = [];
-  renderPinDots();
-  renderLockPattern(null);
-
-  document.getElementById("pin-container").classList.toggle("active", state.mode === "pin");
-  document.getElementById("pattern-container").classList.toggle("active", state.mode === "pattern");
-  if (isTimerBlocked()) {
-    document.getElementById("lock-status-msg").textContent = `Too many attempts (${getRemainingLockoutSec()}s)`;
-  } else {
-    document.getElementById("lock-status-msg").textContent =
-      state.mode === "pin" ? "Enter PIN" : "Draw pattern";
-  }
 }
 
 function recordWrongAttempt(defaultLabel) {
   state.wrongAttempts += 1;
-  if (state.timerEnabled && !state.attackRunning && state.wrongAttempts % 5 === 0) {
+  if (state.timerEnabled && state.wrongAttempts % 5 === 0) {
     const sec = 15 * Math.pow(2, state.lockoutStep);
     state.lockoutStep += 1;
     state.lockoutUntil = Date.now() + sec * 1000;
@@ -275,38 +110,82 @@ function recordWrongAttempt(defaultLabel) {
   syncNativeStatus();
 }
 
-function pressDigit(digit) {
-  if (state.attackRunning || isTimerBlocked()) {
-    if (isTimerBlocked()) {
-      document.getElementById("lock-status-msg").textContent = `Too many attempts (${getRemainingLockoutSec()}s)`;
-    }
+function startAttack(options = {}) {
+  if (!state.locked) {
+    showToast("Device is already unlocked");
+    syncNativeStatus();
     return;
   }
-  if (state.enteredPin.length >= state.pinLength) return;
-  state.enteredPin += digit;
-  renderPinDots();
-  if (state.enteredPin.length === state.pinLength) {
-    verifyPin(state.enteredPin);
-  }
-}
+  stopAttack();
+  setLockStage("auth");
 
-function verifyPin(candidate) {
-  if (candidate === state.targetPin) {
-    unlockDevice();
-  } else {
-    const dotsBox = document.getElementById("pin-dots");
-    dotsBox.classList.remove("shake");
-    void dotsBox.offsetWidth;
-    dotsBox.classList.add("shake");
-    recordWrongAttempt("Incorrect PIN");
-    setTimeout(() => {
-      state.enteredPin = "";
-      renderPinDots();
-      if (!state.attackRunning && !isTimerBlocked()) {
-        document.getElementById("lock-status-msg").textContent = "Enter PIN";
+  state.attackRunning = true;
+  state.attemptCount = 0;
+
+  const delayMs = Number(options.delayMs) || 30;
+
+  if (state.mode === "pin") {
+    const maxVal = Math.pow(10, state.pinLength) - 1;
+    let idx = 0;
+    state.attackTimer = setInterval(() => {
+      if (!state.attackRunning || idx > maxVal) {
+        stopAttack();
+        return;
       }
-    }, 320);
+      if (isTimerBlocked()) {
+        document.getElementById("lock-status-msg").textContent =
+          `Too many attempts (${getRemainingLockoutSec()}s)`;
+        syncNativeStatus();
+        return;
+      }
+      const candidate = String(idx).padStart(state.pinLength, "0");
+      idx++;
+      state.attemptCount++;
+      state.currentCandidate = candidate;
+      state.enteredPin = candidate;
+      renderPinDots();
+      document.getElementById("lock-status-msg").textContent = `Trying ${candidate}`;
+      syncNativeStatus();
+
+      if (candidate === state.targetPin) {
+        unlockDevice();
+      } else {
+        recordWrongAttempt(`Trying ${candidate}`);
+      }
+    }, delayMs);
+  } else {
+    const candidates = generatePatternCandidates();
+    let idx = 0;
+    state.attackTimer = setInterval(() => {
+      if (!state.attackRunning || idx >= candidates.length) {
+        stopAttack();
+        return;
+      }
+      if (isTimerBlocked()) {
+        document.getElementById("lock-status-msg").textContent =
+          `Too many attempts (${getRemainingLockoutSec()}s)`;
+        syncNativeStatus();
+        return;
+      }
+      const candidate = candidates[idx++];
+      state.attemptCount++;
+      state.currentCandidate = candidate.join("-");
+      state.enteredPattern = candidate;
+      renderLockPattern(null);
+      document.getElementById("lock-status-msg").textContent = `Trying ${candidate.join("-")}`;
+      syncNativeStatus();
+
+      const matched =
+        candidate.length === state.targetPattern.length &&
+        candidate.every((v, i) => v === state.targetPattern[i]);
+      if (matched) {
+        unlockDevice();
+      } else {
+        recordWrongAttempt(`Trying ${candidate.join("-")}`);
+      }
+    }, Math.max(delayMs, 60));
   }
+  syncNativeStatus();
 }
 
 function getPatternCoords(nodeNum, spacing = 100, offset = 50) {
