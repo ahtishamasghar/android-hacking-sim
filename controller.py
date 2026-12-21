@@ -65,7 +65,7 @@ def watch_status(
     interval: float = 0.25,
     stop_on_finish: bool = False,
 ) -> None:
-    print(f"Watching http://{ip}:{port}/status (Ctrl+C stops simulation & exits)...")
+    print(f"Watching http://{ip}:{port}/status (Ctrl+C stops & exits)...")
     saw_running = False
     last_len = 0
     try:
