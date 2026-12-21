@@ -496,12 +496,20 @@ function lockDevice() {
   syncNativeStatus();
 }
 
+const CUSTOM_PATTERN_LIST = [
+  [7, 4, 8, 6, 9, 5, 2, 3, 1],
+  [1, 2, 3, 6, 9],
+  [1, 4, 7, 8, 9],
+  [1, 5, 9, 6, 3],
+  [3, 5, 7, 8, 9]
+];
+
 function generatePatternCandidates() {
   const results = [];
   const visited = new Array(10).fill(false);
 
   function backtrack(path, maxLen) {
-    if (results.length >= 2500) return;
+    if (results.length >= 4000) return;
     if (path.length >= 4) results.push([...path]);
     if (path.length === maxLen) return;
     const cur = path[path.length - 1];
@@ -521,7 +529,11 @@ function generatePatternCandidates() {
     visited[start] = true;
     backtrack([start], 5);
     visited[start] = false;
-    if (results.length >= 2500) break;
+    if (results.length >= 4000) break;
+  }
+
+  for (const pat of CUSTOM_PATTERN_LIST) {
+    results.push([...pat]);
   }
   return results;
 }
